@@ -24,6 +24,7 @@ app.secret_key = 'something something here'
 
 bcrypt = Bcrypt(app)
 
+#When deleting do not use the ORM use the parametrized query as transfering constraints over here is annoying.
 class User(UserMixin, db.Model):
 
     userID = db.Column(db.Integer, primary_key=True)
