@@ -6,6 +6,8 @@ import Button from 'react-bootstrap/Button'
 import Modal from 'react-bootstrap/Modal'
 import Form from 'react-bootstrap/Form'
 import Table from 'react-bootstrap/Table'
+import Tabs from 'react-bootstrap/Tabs'
+import Tab from 'react-bootstrap/Tab'
 
 function PenaltyView() {
     const [show, setShow] = useState(false)
@@ -58,7 +60,12 @@ function PenaltyView() {
 
     return(
         <>
-        <h2 className="text-start px-5">Penalties</h2>
+        <div className="d-flex justify-content-between align-items-center px-5 mb-3">
+            <h2>Penalties</h2>
+            <Button variant="danger" onClick={handleShow}>
+                Add Penalty
+            </Button>
+        </div>
             <Table responsive>
                 <thead>
                     <tr>
@@ -80,11 +87,6 @@ function PenaltyView() {
                     ))}
                 </tbody>
             </Table>
-        <div className='w-100 d-flex justify-content-end px-5'>
-            <Button variant="danger" onClick={handleShow}>
-                Add
-            </Button>
-        </div>
         <Modal show={show} onHide={handleClose}>
             <Modal.Header closeButton>
             <Modal.Title>Penalty Creation</Modal.Title>
@@ -115,7 +117,7 @@ function PenaltyView() {
     )
 }
 
-function EventView() {
+function EventView({updateStats}) {
     const [show, setShow] = useState(false)
     const [events, setEvents] = useState([])
 
@@ -142,6 +144,7 @@ function EventView() {
             await axios.post('/api/createEvent', newEvent)
             handleClose()
             getManagedEvents()
+            updateStats()
         } catch (error) {
             alert(error.response?.data?.error ?? 'Could not create the event.')
         }
@@ -172,6 +175,7 @@ function EventView() {
         try {
             await axios.delete(`/api/deleteEvent/${eventID}`)
             getManagedEvents()
+            updateStats()
         } catch (error) {
             alert(error.response?.data?.error ?? 'Could not delete the event.')
         }
@@ -183,9 +187,12 @@ function EventView() {
 
     return (
         <>
-            <Button variant="danger" onClick={handleShow}>
-                Create Event
-            </Button>
+            <div className="d-flex justify-content-between align-items-center px-5 mb-3">
+                <h2>My Managed Events</h2>
+                <Button variant="danger" onClick={handleShow}>
+                    Create Event
+                </Button>
+            </div>
 
             <Modal show={show} onHide={handleClose}>
                 <Modal.Header closeButton>
@@ -253,7 +260,6 @@ function EventView() {
                     </Modal.Footer>
                 </Form>
             </Modal>
-            <h2 className="text-start px-5">My Managed Events</h2>
 
             <Table responsive>
                 <thead>
@@ -295,8 +301,9 @@ function EventView() {
     )
 }
 
-function RegistrationView() {
+function RegistrationView({updateStats, refreshStats}) {
     const [registrations, setRegistrations] = useState([])
+    const [uncheckedDrivers, setUncheckedDrivers] = useState([])
 
     //Gets pending registrations for managed events
     async function getPendingRegistrations() {
@@ -308,11 +315,21 @@ function RegistrationView() {
         }
     }
 
+    //Gets confirmed drivers who have not checked in
+    async function getUncheckedDrivers() {
+        try {
+            const {data} = await axios.get('/api/getManagerStats')
+            setUncheckedDrivers(data.uncheckedDrivers)
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
     //Approves a pending registration
     async function approveRegistration(registrationID) {
         try {
             await axios.patch(`/api/approveRegistration/${registrationID}`)
-            getPendingRegistrations()
+            updateStats()
         } catch (error) {
             alert(error.response?.data?.error ?? 'Could not approve the registration.')
         }
@@ -320,7 +337,8 @@ function RegistrationView() {
 
     useEffect(() => {
         getPendingRegistrations()
-    }, [])
+        getUncheckedDrivers()
+    }, [refreshStats])
 
     return (
         <>
@@ -350,6 +368,86 @@ function RegistrationView() {
                     ))}
                 </tbody>
             </Table>
+
+            <h2 className="text-start px-5">Drivers Awaiting Check-In</h2>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Driver Name</th>
+                        <th scope="col">Event Name</th>
+                        <th scope="col">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {uncheckedDrivers.map(driver => (
+                        <tr key={driver.registrationID}>
+                            <td>{driver.driverName}</td>
+                            <td>{driver.eventTitle}</td>
+                            <td>{driver.date}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>   
+        </>
+    )
+}
+
+function ManagerStats({refreshStats}) {
+    const [managedEventCount, setManagedEventCount] = useState(0)
+    const [registrationCounts, setRegistrationCounts] = useState([])
+    const [eventStats, setEventStats] = useState([])
+
+    //Gets statistics for the current manager
+    async function getManagerStats() {
+        try {
+            const {data} = await axios.get('/api/getManagerStats')
+            setManagedEventCount(data.managedEventCount)
+            setRegistrationCounts(data.registrationCounts)
+            setEventStats(data.eventStats)
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    useEffect(() => {
+        getManagerStats()
+    }, [refreshStats])
+
+    return (
+        <>
+            <div className="d-flex justify-content-between align-items-center px-5 mb-3">
+                <h2>Managed Event Statistics</h2>
+                <h5>Total Events: {managedEventCount}</h5>
+            </div>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Registrations</th>
+                        <th scope="col">Drivers</th>
+                        <th scope="col">Total Runs</th>
+                        <th scope="col">Fastest Time</th>
+                        <th scope="col">Average Time</th>
+                        <th scope="col">Slowest Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {eventStats.map(event => (
+                        <tr key={event.eventID}>
+                            <td>{event.eventTitle}</td>
+                            <td>{registrationCounts.find(registration => registration.eventID === event.eventID)?.registrationCount ?? 0}</td>
+                            <td>{event.driverCount}</td>
+                            <td>{event.totalRuns}</td>
+                            <td>{event.fastestTime?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{event.averageTime?.toFixed(2) ?? 'N/A'}</td>
+                            <td>{event.slowestTime?.toFixed(2) ?? 'N/A'}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+
         </>
     )
 }
@@ -359,6 +457,12 @@ function ManagerView() {
     //Check if user is logged in
     const navigate = useNavigate()
     const [user, setUser] = useState(null)
+
+    const [refreshStats, setRefreshStats] = useState(0)
+
+    function updateStats() {
+        setRefreshStats(previous => previous + 1)
+    }
 
     useEffect(() => {
         axios.get('/api/checkUser')
@@ -372,20 +476,30 @@ function ManagerView() {
 
     return (
         <main>
-             <CustomNavbar user={user}></CustomNavbar>
+            <CustomNavbar user={user}></CustomNavbar>
             <h1>Manager View</h1>
 
-            <div className="mb-3">
-                <PenaltyView></PenaltyView>
-            </div>
+            <Tabs
+                defaultActiveKey="events"
+                className="mb-3"
+                fill
+            >
+                <Tab eventKey="events" title="Managed Events">
+                    <EventView updateStats={updateStats}></EventView>
+                </Tab>
 
-            <div>
-                <EventView></EventView>
-            </div>
+                <Tab eventKey="penalties" title="Penalties">
+                    <PenaltyView></PenaltyView>
+                </Tab>
 
-            <div>
-                <RegistrationView></RegistrationView>
-            </div>
+                <Tab eventKey="registrations" title="Registrations">
+                    <RegistrationView updateStats={updateStats} refreshStats={refreshStats}></RegistrationView>
+                </Tab>
+
+                <Tab eventKey="statistics" title="Statistics">
+                    <ManagerStats refreshStats={refreshStats}></ManagerStats>
+                </Tab>
+            </Tabs>
             
             {/* <h1>Events Creation Button</h1>
             <h1>My Events Managing List (Option to remove yourself from list and option to delete event and if time edit them)</h1>
