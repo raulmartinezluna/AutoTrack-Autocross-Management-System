@@ -5,11 +5,11 @@ import CustomNavbar from './CustomNavbar.jsx'
 import Accordion from 'react-bootstrap/Accordion'
 import Nav from 'react-bootstrap/Nav';
 import Button from 'react-bootstrap/Button';
+import Table from 'react-bootstrap/Table'
 
 
 function Events() {
   
-
   //Check if user is logged in
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
@@ -64,7 +64,6 @@ function Events() {
   //Event loader given eventID gets all stats of past Event
   const [statsByEvent, setStatsByEvent] = useState({});
   
-  
   async function loadEventStats(eventID) {
     if (eventID == null) {
       return
@@ -79,9 +78,9 @@ function Events() {
 
   //Reads unified json query for gen stats and converts it to a table.
   function StatsTable({ title, rows }) {
-    if (rows = []) {
-    return <p>{title}: No personal runs.</p>
-    }
+    // if (rows = []) {
+    // return <p>{title}: No personal runs.</p>
+    // }
     if (!Array.isArray(rows)) {
     return <p>{title}: Data unavailable</p>
   }
@@ -232,8 +231,14 @@ function Events() {
                       <p>End Time: {event.endTime}</p>
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
-                    <Button className='bg-danger'>Register</Button>
-                    <Button className='bg-danger'>Manage</Button>
+                    {user.isDriver && (
+                        <Button className='bg-danger'>Register</Button>
+                      )
+                    }
+                    {user.isManager && (
+                        <Button className='bg-danger'>Manage</Button>
+                      )
+                    }
                   </Accordion.Body>
                 </Accordion.Item>
               ))}

@@ -175,6 +175,48 @@ def checkUser():
 
 
 #API (Queries)
+
+#Car Page Related Queries
+
+#Create Car
+
+@app.post("/api/createCar")
+@login_required
+def createCar():
+
+    data = request.get_json()
+
+    car = Car(
+        licenseNumber=data["licenseNumber"].strip(),
+        model=data["model"].strip(),
+        year=data["year"],
+        isModified=data.get('isModified') is True,
+        userID=current_user.userID,
+    )
+
+    db.session.add(car)
+    db.session.commit()
+
+    return jsonify(carID=car.carID), 201
+
+@app.get("/api/myCars")
+@login_required
+def myCars():
+    cars = Car.query.filter_by(userID=current_user.userID).all()
+
+    return jsonify(cars = [{ "carID": car.carID, "licenseNumber": car.licenseNumber, "model": car.model, "year": car.year, "isModified": car.isModified} for car in cars])
+
+@app.delete("/api/myCars/<int:carID>")
+@login_required
+def deleteCar(carID):
+    db.session.execute(text("""
+        DELETE FROM Car
+        WHERE carID = :carID
+    """), {"carID": carID})
+    db.session.commit()
+    return "", 204
+
+
 #Events Page Related Queries
 
 #Gets past events

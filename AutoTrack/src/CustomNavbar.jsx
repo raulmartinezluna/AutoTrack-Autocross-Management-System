@@ -28,7 +28,7 @@ async function logout() {
             <Nav.Link as={Link} to='/driver'>Driver View</Nav.Link>
             )}
             {user?.isManager && (
-            <Nav.Link as={Link} to='/manager'>Management View View</Nav.Link>
+            <Nav.Link as={Link} to='/manager'>Management View</Nav.Link>
             )}
             
           </Nav>
