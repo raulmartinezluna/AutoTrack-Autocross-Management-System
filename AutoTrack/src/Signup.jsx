@@ -2,6 +2,7 @@ import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
 import InputGroup from 'react-bootstrap/InputGroup';
 import { Link, useNavigate } from 'react-router';
+import { useState } from 'react'
 import axios from 'axios'
 
 function Signup() {
@@ -18,8 +19,8 @@ function Signup() {
         const firstName = form.get('firstName')
         const lastName = form.get('lastName')
         const birthday = form.get('birthday')
-        const isDriver = form.get('isDriver')
-        const isManager = form.get('isManager')
+        const isDriver = form.has('isDriver')
+        const isManager = form.has('isManager')
         const password = form.get('password')
         
         //Adding User to db
@@ -35,7 +36,7 @@ function Signup() {
             })
             navigate('/events', {replace: true})
         } catch (e) {
-            setError(e.response?.data?.error ?? 'Could not signup. Try Again')
+            window.alert(e.response?.data?.error ?? 'Could not signup. Try Again')
         }
 
     }
@@ -46,21 +47,21 @@ function Signup() {
                 <h1>Signup</h1>
                 <Form onSubmit={signup}>
                     <Form.Group className='mb-3'>
-                        <Form.Control name='username' type="text" placeholder="Username" />
+                        <Form.Control name='username' type="text" placeholder="Username" required />
                     </Form.Group>
                     <InputGroup className='mb-3'>
-                        <Form.Control name='firstName' type="text" placeholder="First Name" />
-                        <Form.Control name='lastName' type="text" placeholder="Last Name" />
+                        <Form.Control name='firstName' type="text" placeholder="First Name" required/>
+                        <Form.Control name='lastName' type="text" placeholder="Last Name" required/>
                     </InputGroup>
                     <Form.Group className='mb-3'>
-                        <Form.Control name='birthday' type="date" placeholder="Birthday" />
+                        <Form.Control name='birthday' type="date" placeholder="Birthday" required/>
                     </Form.Group>
                     <Form.Group className='bg-white p-3 border rounded-3  mb-3'>
                         <Form.Check name='isDriver' type="switch" id="custom-switch" label="Be a Driver"/>
                         <Form.Check name='isManager' type="switch" id="custom-switch" label="Be a manager"/>
                     </Form.Group>
                     <Form.Group className='mb-1'>
-                        <Form.Control name='password' type="password" placeholder="Password" />
+                        <Form.Control name='password' type="password" placeholder="Password" required/>
                     </Form.Group>
                     <Form.Group className='mb-3 d-flex justify-content-between align-items-center gap-2 mt-3'>
                         <Form.Text id="backLogin" muted>

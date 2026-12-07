@@ -3,7 +3,7 @@ from flask import Flask, jsonify, request
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
-from flask_login import LoginManager, UserMixin, current_user, login_user, login_required
+from flask_login import LoginManager, UserMixin, current_user, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
 
@@ -63,18 +63,27 @@ def unauthorized():
 def signup():
     data = request.get_json()
 
+    exists = db.session.scalar(db.select(User).where(User.username == data['username'].strip()))
+    
+    if exists is not None:
+        return jsonify(error='Username already exists.'), 409
+
+
+
     user = User(
         username = data['username'],
         firstName = data['firstName'],
         lastName = data['lastName'],
         birthday = date.fromisoformat(data['birthday']),
         isDriver= data.get('isDriver') is True,
-        isManager = data.get('isDriver') is True
+        isManager = data.get('isManager') is True
     )
 
     user.set_password(data['password'])
     db.session.add(user)
     db.session.commit()
+
+    login_user(user)
 
     return ''
 
@@ -103,13 +112,27 @@ def logout():
     logout_user()
     return "", 204
 
-
-#API
-
+#Checks whether user is logged in
 @app.get("/api/checkUser")
 @login_required
 def checkUser():
-    return jsonify(firstName=current_user.firstName, lastName=current_user.lastName)
+    print(current_user.firstName)
+    return jsonify(firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver)
+
+
+#API (Queries)
+#Gets past events
+@app.get("/api/getPastEvents")
+@login_required
+def pastEvents():
+    rows = db.session.execute(text("""
+        SELECT *
+        FROM Event
+        WHERE DATE('NOW') > date
+        ORDER BY DATE DESC;
+    """)).mappings().all()
+
+    return jsonify(events=[dict(row) for row in rows])
 
 @app.get("/api/message")
 @login_required

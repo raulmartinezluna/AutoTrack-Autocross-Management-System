@@ -1,6 +1,5 @@
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
-import Alert from 'react-bootstrap/Alert';
 import { Link, useNavigate } from 'react-router'
 import {useState} from 'react'
 import axios from 'axios'
@@ -8,7 +7,6 @@ import axios from 'axios'
 function Login() {
 
     const navigate = useNavigate()
-    const [error, setError] = useState('')
 
     //Login Button Pressed
     async function login(event) {
@@ -26,7 +24,7 @@ function Login() {
             })
             navigate('/events', {replace: true})
         } catch (e) {
-            setError(e.response?.data?.error ?? 'Could not login. Try Again')
+            window.alert(e.response?.data?.error ?? 'Could not signup. Try Again')
         }
 
     }
@@ -34,7 +32,6 @@ function Login() {
 
   return(
     <main className='bg-danger min-vh-100 d-flex align-items-center justify-content-center px-3'>
-        {error && <Alert role='alert' className text-danger>{error}</Alert>}
         <div className=' bg-white border border-secondary rounded-4 col-12 col-md-3 p-4'>
             <h1>Autotrack</h1>
             <h6 className='text-secondary'>Login</h6>
