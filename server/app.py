@@ -117,7 +117,7 @@ def logout():
 @login_required
 def checkUser():
     print(current_user.firstName)
-    return jsonify(firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver)
+    return jsonify(firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver, isManager=current_user.isManager)
 
 
 #API (Queries)
