@@ -157,6 +157,16 @@ function EventView() {
         }
     }
 
+    //Removes the current manager from an event
+    async function removeManagedEvent(eventID) {
+        try {
+            await axios.delete(`/api/managedEvents/${eventID}`)
+            getManagedEvents()
+        } catch (error) {
+            alert(error.response?.data?.error ?? 'Could not remove the manager.')
+        }
+    }
+
     useEffect(() => {
         getManagedEvents()
     }, [])
@@ -247,6 +257,7 @@ function EventView() {
                         <th scope="col">Start Time</th>
                         <th scope="col">End Time</th>
                         <th scope="col">Number of Attempts</th>
+                        <th scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -261,6 +272,7 @@ function EventView() {
                             <td>{event.startTime}</td>
                             <td>{event.endTime}</td>
                             <td>{event.numAttempts}</td>
+                            <td><Button type="button" variant="outline-danger" size="sm" onClick={() => removeManagedEvent(event.eventID)}>Remove Yourself</Button></td>
                         </tr>
                     ))}
                 </tbody>
