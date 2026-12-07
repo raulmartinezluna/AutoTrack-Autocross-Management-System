@@ -216,6 +216,42 @@ def deleteCar(carID):
     db.session.commit()
     return "", 204
 
+#Manager Page Related Queries
+
+#Create Penalty
+@app.post("/api/createPenalty")
+@login_required
+def createPenalty():
+
+    data = request.get_json()
+
+    penalty = Penalty(
+        time=data["time"],
+        description=data["description"].strip()
+    )
+
+    db.session.add(penalty)
+    db.session.commit()
+
+    return jsonify(penaltyID=penalty.penaltyID), 201
+#Get Penalties List
+@app.get("/api/penalties")
+@login_required
+def listPenaltis():
+    penalties = Penalty.query.all()
+
+    return jsonify(penalties=[{"penaltyID": penalty.penaltyID,"time": penalty.time,"description": penalty.description,} for penalty in penalties])
+#Delete Penalties
+@app.delete("/api/penalties/<int:penaltyID>")
+@login_required
+def deletePenalty(penaltyID):
+    db.session.execute(text("""
+        DELETE FROM Penalty
+        WHERE penaltyID = :penaltyID;
+    """), {"penaltyID": penaltyID})
+    db.session.commit()
+    return "", 204
+
 
 #Events Page Related Queries
 

@@ -1,13 +1,13 @@
 import axios from 'axios'
 import { useState, useEffect } from 'react'
 import CustomNavbar from './CustomNavbar.jsx'
-import { Link, useNavigate } from 'react-router'
+import { data, Link, useNavigate } from 'react-router'
 import Button from 'react-bootstrap/Button'
 import Modal from 'react-bootstrap/Modal'
 import Form from 'react-bootstrap/Form'
 import Table from 'react-bootstrap/Table'
 
-function AddCar() {
+function AddCar({ onCarCreated }) {
   const [show, setShow] = useState(false)
 
   const handleClose = () => setShow(false)
@@ -26,6 +26,7 @@ async function createCar(event) {
 
     try {
         await axios.post('/api/createCar', car)
+        onCarCreated({...car, carID: data.carID})
         handleClose()
     } catch (error) {
         alert(error.response?.data?.error ?? 'Could not create the car.')
@@ -153,7 +154,7 @@ function DriverView() {
                 </tbody>
             </Table>
             <div className='w-100 d-flex justify-content-end px-5'>
-                <AddCar></AddCar>
+                <AddCar onCarCreated={newCar => setCars(previous => [...previous, newCar])} />
             </div>
             
         </main>
