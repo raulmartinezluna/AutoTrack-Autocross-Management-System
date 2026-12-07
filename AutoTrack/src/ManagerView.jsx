@@ -158,12 +158,22 @@ function EventView() {
     }
 
     //Removes the current manager from an event
-    async function removeManagedEvent(eventID) {
+    // async function removeManagedEvent(eventID) {
+    //     try {
+    //         await axios.delete(`/api/managedEvents/${eventID}`)
+    //         getManagedEvents()
+    //     } catch (error) {
+    //         alert(error.response?.data?.error ?? 'Could not remove the manager.')
+    //     }
+    // }
+
+    //Deletes an event managed by the current user
+    async function deleteEvent(eventID) {
         try {
-            await axios.delete(`/api/managedEvents/${eventID}`)
+            await axios.delete(`/api/deleteEvent/${eventID}`)
             getManagedEvents()
         } catch (error) {
-            alert(error.response?.data?.error ?? 'Could not remove the manager.')
+            alert(error.response?.data?.error ?? 'Could not delete the event.')
         }
     }
 
@@ -272,7 +282,8 @@ function EventView() {
                             <td>{event.startTime}</td>
                             <td>{event.endTime}</td>
                             <td>{event.numAttempts}</td>
-                            <td><Button type="button" variant="outline-danger" size="sm" onClick={() => removeManagedEvent(event.eventID)}>Remove Yourself</Button></td>
+                            {/* <td><Button type="button" variant="outline-danger" size="sm" onClick={() => removeManagedEvent(event.eventID)}>Remove Yourself</Button></td> */}
+                            <td><Button type="button" variant="outline-danger" size="sm" onClick={() => deleteEvent(event.eventID)}> Delete Event</Button></td>
                         </tr>
                     ))}
                 </tbody>
