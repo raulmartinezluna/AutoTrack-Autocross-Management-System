@@ -257,6 +257,46 @@ def deletePenalty(penaltyID):
 
 #Events Page Related Queries
 
+#Check Events for ManageEvents
+@app.get("/api/managedEvents")
+@login_required
+def managedEvents():
+    if not current_user.isManager:
+        return jsonify(error="Managers only."), 403
+    result = db.session.execute(text("""
+        SELECT eventID
+        FROM ManagesEvent
+        WHERE userID = :userID
+    """), {"userID": current_user.userID}).scalars().all()
+
+    return jsonify(eventIDs=result)
+
+#ManageEvents Add
+@app.post("/api/managedEvents/<int:eventID>")
+@login_required
+def addManagedEvents(eventID):
+    db.session.execute(text("""
+        INSERT INTO ManagesEvent (userID, eventID)
+        VALUES (:userID, :eventID);
+    """), {"userID": current_user.userID, "eventID": eventID})
+    
+    db.session.commit()
+
+    return "", 201
+
+#ManageEvents Delete
+@app.delete("/api/managedEvents/<int:eventID>")
+@login_required
+def deleteManagedEvents(eventID):
+    db.session.execute(text("""
+        DELETE FROM ManagesEvent
+        WHERE userID = :userID AND eventID = :eventID;
+    """), {"userID": current_user.userID, "eventID": eventID})
+    
+    db.session.commit()
+
+    return "", 201
+
 #Gets past events
 @app.get("/api/getPastEvents")
 @login_required

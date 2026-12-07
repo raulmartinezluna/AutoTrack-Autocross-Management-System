@@ -24,7 +24,34 @@ function Events() {
         })
   }, [navigate])
 
-  //Loader
+  //ManagesEvent Functions
+  const [managedEventIDs, setManagedEventIDs] = useState(null)
+
+  //Initial Data
+  useEffect(() => {
+    console.log("reached")
+    if (!user?.isManager) {
+      return
+    }
+    axios.get('/api/managedEvents')
+      .then(({ data }) => setManagedEventIDs(data.eventIDs))
+      .catch(() => alert('Could not load managed events.'))
+  }, [user?.isManager])
+
+  //Active Manage Toggle
+  async function toggleManage(eventID) {
+    try{
+      if (managedEventIDs.includes(eventID)) {
+        await axios.delete(`/api/managedEvents/${eventID}`)
+        setManagedEventIDs(previous => previous.filter(id => id != eventID))
+      } else {
+        await axios.post(`/api/managedEvents/${eventID}`)
+        setManagedEventIDs(previous => [...previous, eventID])
+      }
+    } catch{
+      alert('Could not update manage events.')
+    }
+  }
 
 
   //API Calls for Queries
@@ -235,10 +262,11 @@ function Events() {
                         <Button className='bg-danger'>Register</Button>
                       )
                     }
-                    {user.isManager && (
-                        <Button className='bg-danger'>Manage</Button>
-                      )
-                    }
+                    {user?.isManager && managedEventIDs !== null && (
+                      <Button type="button" variant="danger" onClick={() => toggleManage(event.eventID)} >
+                          {managedEventIDs.includes(event.eventID) ? 'Unmanage' : 'Manage'}
+                      </Button>
+                  )}
                   </Accordion.Body>
                 </Accordion.Item>
               ))}
