@@ -91,6 +91,9 @@ function Events() {
                 <tr key={event.eventID}>
                   <td>{event.title}</td>
                   <td>{event.date}</td>
+                  {user.isManager && (
+                    <td> <button className='btn btn-danger'>Record</button></td>
+                  )}
                 </tr>
               ))}
               
