@@ -190,23 +190,30 @@ def pastEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
+#Gets event general statistics
+@app.get("/api/generalEventStats/<int:eventID>")
+@login_required
+def generalEventStats(eventID):
+    args = {'eventID': eventID}
+    managers = db.session.execute(text("""
+        SELECT u.firstName || ' ' || u.lastName AS 'Managers At Event'
+        FROM ManagesEvent m
+        INNER JOIN User u ON m.userID = u.userID
+        WHERE m.eventID = :eventID;
+    """), args).mappings().all()
 
+    pendingApplicants = db.session.execute(text("""
+        SELECT u.firstName || ' ' || u.lastName AS 'Applicant', c.year || ' ' || c.model as 'Car', r.carClass 'Class'
+        FROM Registration r
+        INNER JOIN User u ON u.userID = r.userID
+        INNER JOIN Car c ON c.carID = r.carID
+        WHERE r.eventID = :eventID AND r.registrationStatus = 'Pending';
+    """), args).mappings().all()
 
-# @app.get("/api/getAllStats/eventID")
-# @login_required
-# def allStats():
-#     rows = db.session.execute(text("""
-#     WITH EventStats AS (
-#         SELECT e.eventID, e.title, COUNT(DISTINCT r.userID) AS driverCount, COUNT(ru.runID) AS totalRuns, MIN(ru.runTime) AS fastestTime, AVG(ru.runTime) AS averageTime, MAX(ru.runTime) AS slowestTime
-#         FROM Event AS e LEFT JOIN Registration AS r ON e.eventID = r.eventID
-#         LEFT JOIN Run AS ru ON r.registrationID = ru.registrationID AND ru.runTime IS NOT NULL
-#         GROUP BY e.eventID, e.title
-#     )
-#     SELECT title AS "Event Title", driverCount AS "Driver Count", totalRuns AS "Total Runs", fastestTime AS "Fastest Time", ROUND(averageTime, 4) AS "Average Time", slowestTime AS "Slowest Time"
-#     FROM EventStats;
-#     """)).mappings().all()
-
-#     return jsonify(events=[dict(row) for row in rows])
+    return jsonify(
+        managers=[dict(row) for row in managers],
+        pendingApplicants=[dict(row) for row in pendingApplicants]
+    )
 
 
 

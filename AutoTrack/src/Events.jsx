@@ -49,6 +49,20 @@ function Events() {
       })
     }, [])
 
+    const [statsByEvent, setStatsByEvent] = useState({});
+  
+  async function loadEventStats(eventID) {
+    if (eventID == null) {
+      return
+    };
+    try {
+      const { data } = await axios.get(`/api/generalEventStats/${eventID}`);
+      setStatsByEvent(previous => ({ ...previous, [eventID]: data }));
+    } catch (error) {
+      console.error("Could not load event statistics:", error);
+    }
+  }
+
 
   return (
     <main>
@@ -68,9 +82,9 @@ function Events() {
         </Nav>
         {activeTab === 'link-1' && (
           <div>
-            <Accordion className='mt-3'>
+            <Accordion className='mt-3' onSelect={loadEventStats}>
               {pastEvents.map(event => (
-                <Accordion.Item key={event.eventID} eventKey={String(event.date)}>
+                <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
                   <Accordion.Header>
                     <span className='w-100 text-center'>{event.title} {event.date}</span>
                     </Accordion.Header>
@@ -88,7 +102,9 @@ function Events() {
                       <p>End Time: {event.endTime}</p>
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
-                    <h1>General Statistics</h1>
+                    <div>
+                      <h1>General Statistics</h1>
+                    </div>
                     <h1>Personal Statistics</h1>
                   </Accordion.Body>
                 </Accordion.Item>
@@ -97,52 +113,60 @@ function Events() {
           </div>
         )}
         {activeTab === 'link-2' && (
-          <table className="table table-striped mt-3">
-            <thead>
-              <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Date</th>
-              </tr>
-            </thead>
-            <tbody>
+          <div>
+            <Accordion className='mt-3' onSelect={loadEventStats}>
               {pastEvents.map(event => (
-                <tr key={event.eventID}>
-                  <td>{event.title}</td>
-                  <td>{event.date}</td>
-                  {user.isManager && (
-                    <td> <button className='btn btn-danger'>Record</button></td>
-                  )}
-                </tr>
+                <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
+                  <Accordion.Header>
+                    <span className='w-100 text-center'>{event.title} {event.date}</span>
+                    </Accordion.Header>
+                  <Accordion.Body>
+                    <div>
+                      <h1>General Event Info</h1>
+                      <p>Event ID: {event.eventID}</p>
+                      <p>Title: {event.title}</p>
+                      <p>Date: {event.date}</p>
+                      <p>Location: {event.location}</p>
+                      <p>Course: {event.course}</p>
+                      <p>Difficulty: {event.difficulty}</p>
+                      <p>Cost: ${event.cost}</p>
+                      <p>Start Time: {event.startTime}</p>
+                      <p>End Time: {event.endTime}</p>
+                      <p>Max Attempts: {event.numAttempts}</p>
+                    </div>
+                  </Accordion.Body>
+                </Accordion.Item>
               ))}
-              
-            </tbody>
-          </table>
+            </Accordion>
+          </div>
         )}
         {activeTab === 'link-3' && (
-          <table className="table table-striped mt-3">
-            <thead>
-              <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Date</th>
-              </tr>
-            </thead>
-            <tbody>
+          <div>
+            <Accordion className='mt-3' onSelect={loadEventStats}>
               {pastEvents.map(event => (
-                <tr key={event.eventID}>
-                  <td>{event.title}</td>
-                  <td>{event.date}</td>
-                  {user.isDriver && (
-                    // Add option to register and unregister based off matching id
-                    <td> <button className='btn btn-danger'>Register</button></td>
-                  )}
-                  {user.isManager && (
-                    // Add option to manage and unmanage based off matching eventID to what the userManages
-                    <td> <button className='btn btn-danger'>Manage</button></td>
-                  )}
-                </tr>
+                <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
+                  <Accordion.Header>
+                    <span className='w-100 text-center'>{event.title} {event.date}</span>
+                    </Accordion.Header>
+                  <Accordion.Body>
+                    <div>
+                      <h1>General Event Info</h1>
+                      <p>Event ID: {event.eventID}</p>
+                      <p>Title: {event.title}</p>
+                      <p>Date: {event.date}</p>
+                      <p>Location: {event.location}</p>
+                      <p>Course: {event.course}</p>
+                      <p>Difficulty: {event.difficulty}</p>
+                      <p>Cost: ${event.cost}</p>
+                      <p>Start Time: {event.startTime}</p>
+                      <p>End Time: {event.endTime}</p>
+                      <p>Max Attempts: {event.numAttempts}</p>
+                    </div>
+                  </Accordion.Body>
+                </Accordion.Item>
               ))}
-            </tbody>
-          </table>
+            </Accordion>
+          </div>
         )}
       </div>
     </main>
