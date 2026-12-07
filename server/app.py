@@ -2,7 +2,7 @@
 from flask import Flask, jsonify, request
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect, text, event
 from flask_login import LoginManager, UserMixin, current_user, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
@@ -15,6 +15,14 @@ app.secret_key = 'supercool, not needed'
 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///autotrack.sqlite3"
 db = SQLAlchemy(app)
+
+#Enables foreign key constraints
+with app.app_context():
+    @event.listens_for(db.engine, "connect")
+    def enableForeignKeys(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys = ON")
+        cursor.close()
 
 #Flask-Login
 login_manager = LoginManager()
@@ -595,3 +603,37 @@ def getManagedEvents():
     }).mappings().all()
 
     return jsonify(events=[dict(row) for row in rows])
+
+#Deletes an event managed by the current user
+@app.delete("/api/deleteEvent/<int:eventID>")
+@login_required
+def deleteEvent(eventID):
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    #Deletes the event if the current user manages it
+    result = db.session.execute(text("""
+        DELETE FROM Event
+        WHERE eventID = :eventID
+        AND EXISTS (
+            SELECT 1
+            FROM ManagesEvent
+            WHERE eventID = :eventID
+            AND userID = :userID
+        );
+    """), {
+        "eventID": eventID,
+        "userID": current_user.userID
+    })
+
+    #Checks if the event was deleted
+    if result.rowcount == 0:
+        db.session.rollback()
+        return jsonify(error="You do not manage this event or it does not exist"), 404
+
+    #Saves changes to the database
+    db.session.commit()
+
+    return "", 204
