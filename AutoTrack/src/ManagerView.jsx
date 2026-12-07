@@ -117,6 +117,7 @@ function PenaltyView() {
 
 function EventView() {
     const [show, setShow] = useState(false)
+    const [events, setEvents] = useState([])
 
     const handleClose = () => setShow(false)
     const handleShow = () => setShow(true)
@@ -140,10 +141,25 @@ function EventView() {
         try {
             await axios.post('/api/createEvent', newEvent)
             handleClose()
+            getManagedEvents()
         } catch (error) {
             alert(error.response?.data?.error ?? 'Could not create the event.')
         }
     }
+
+    //Gets events managed by the current user
+    async function getManagedEvents() {
+        try {
+            const {data} = await axios.get('/api/getManagedEvents')
+            setEvents(data.events)
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    useEffect(() => {
+        getManagedEvents()
+    }, [])
 
     return (
         <>
@@ -217,6 +233,38 @@ function EventView() {
                     </Modal.Footer>
                 </Form>
             </Modal>
+            <h2 className="text-start px-5">My Managed Events</h2>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Cost</th>
+                        <th scope="col">Title</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Difficulty</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Start Time</th>
+                        <th scope="col">End Time</th>
+                        <th scope="col">Number of Attempts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {events.map(event => (
+                        <tr key={event.eventID}>
+                            <td>{event.cost}</td>
+                            <td>{event.title}</td>
+                            <td>{event.course}</td>
+                            <td>{event.location}</td>
+                            <td>{event.difficulty}</td>
+                            <td>{event.date}</td>
+                            <td>{event.startTime}</td>
+                            <td>{event.endTime}</td>
+                            <td>{event.numAttempts}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
         </>
     )
 }
