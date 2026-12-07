@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { createPath, data, Link, useNavigate } from 'react-router'
 import axios from 'axios'
 import CustomNavbar from './CustomNavbar.jsx'
 import Accordion from 'react-bootstrap/Accordion'
@@ -28,15 +28,6 @@ function Events() {
 
 
   //API Calls for Queries
-  const [message, setMessage] = useState('Loading')
-  useEffect(() => {
-      axios.get('/api/message')
-      .then(({data}) => setMessage(data.message))
-      .catch((error) => {
-        console.error(error)
-        setMessage('Message not loaded')
-      })
-    }, [])
   
   const [activeTab, setActiveTab] = useState('link-2')
   const [pastEvents, setPastEvents] = useState([])
@@ -49,7 +40,7 @@ function Events() {
       })
     }, [])
 
-    const [statsByEvent, setStatsByEvent] = useState({});
+  const [statsByEvent, setStatsByEvent] = useState({});
   
   async function loadEventStats(eventID) {
     if (eventID == null) {
@@ -62,6 +53,44 @@ function Events() {
       console.error("Could not load event statistics:", error);
     }
   }
+
+  //Reads my unified json query for gen stats and converts it to a table.
+  function StatsTable({ title, rows }) {
+    if (!Array.isArray(rows)) {
+    return <p>{title}: Data unavailable</p>
+  }
+
+  if (rows.length === 0) {
+    return <p>{title}: No results</p>
+  }
+
+  const columns = Object.keys(rows[0])
+  
+
+  return (
+    <div className="table-responsive">
+      <table className="table table-striped">
+        <caption className="caption-top fw-semibold">{title}</caption>
+        <thead>
+          <tr>
+            {columns.map(column => (
+              <th key={column} scope="col">{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {columns.map(column => (
+                <td key={column}>{row[column] ?? '—'}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 
   return (
@@ -104,6 +133,13 @@ function Events() {
                     </div>
                     <div>
                       <h1>General Statistics</h1>
+                      {statsByEvent[event.eventID] && (
+                        <>
+                          <StatsTable title='Event Managers' rows={statsByEvent[event.eventID].managers} />
+                          <StatsTable title='Pending Applications' rows={statsByEvent[event.eventID].pendingApplicants} />
+                        </>
+                      )}
+                      
                     </div>
                     <h1>Personal Statistics</h1>
                   </Accordion.Body>
