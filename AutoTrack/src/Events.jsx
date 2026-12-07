@@ -4,7 +4,7 @@ import axios from 'axios'
 import CustomNavbar from './CustomNavbar.jsx'
 import Accordion from 'react-bootstrap/Accordion'
 import Nav from 'react-bootstrap/Nav';
-import AccordionBody from 'react-bootstrap/esm/AccordionBody.js'
+import Button from 'react-bootstrap/Button';
 
 
 function Events() {
@@ -29,8 +29,10 @@ function Events() {
 
   //API Calls for Queries
   
+  //Gets basic info related to events when opened also default state of tab is below
   const [activeTab, setActiveTab] = useState('link-2')
   const [pastEvents, setPastEvents] = useState([])
+  
   useEffect(() => {
       axios.get('/api/getPastEvents')
       .then(({data}) => setPastEvents(data.events))
@@ -40,7 +42,28 @@ function Events() {
       })
     }, [])
 
+  const [futureEvents, setFutureEvents] = useState([])
+  useEffect(() => {
+      axios.get('/api/getFutureEvents')
+      .then(({data}) => setFutureEvents(data.events))
+      .catch((error) => {
+        console.error(error)
+        setMessage('Events not loaded')
+      })
+    }, [])
+
+  //Event In Progress Checker
+  function isEventInProgress(event) {
+    const now = new Date();
+    const start = new Date('${event.date}T${event.startTime}');
+    const end = new Date('${event.date}T${event.endTime}');
+
+    return now >= start && now < end;
+  }
+
+  //Event loader given eventID gets all stats of past Event
   const [statsByEvent, setStatsByEvent] = useState({});
+  
   
   async function loadEventStats(eventID) {
     if (eventID == null) {
@@ -56,6 +79,9 @@ function Events() {
 
   //Reads unified json query for gen stats and converts it to a table.
   function StatsTable({ title, rows }) {
+    if (rows = []) {
+    return <p>{title}: No personal runs.</p>
+    }
     if (!Array.isArray(rows)) {
     return <p>{title}: Data unavailable</p>
   }
@@ -65,11 +91,10 @@ function Events() {
   }
 
   const columns = Object.keys(rows[0])
-  
 
   return (
     <div className="table-responsive">
-      <table className="table table-striped">
+      <Table className="table table-striped">
         <caption className="caption-top fw-semibold">{title}</caption>
         <thead>
           <tr>
@@ -87,7 +112,7 @@ function Events() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </div>
   )
 }
@@ -132,9 +157,11 @@ function Events() {
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
                     <div>
-                      <h1>General Statistics</h1>
                       {statsByEvent[event.eventID] && (
                         <>
+                          <h1>Personal Statistics</h1>
+                          <StatsTable title='Your Run' rows={statsByEvent[event.eventID].personalRun}/>
+                          <h1>General Statistics</h1>
                           <StatsTable title='Penalty Adjusted Leaderboard' rows={statsByEvent[event.eventID].penaltyAdjustLeaderboard} />
                           <StatsTable title='Fastest Raw Time' rows={statsByEvent[event.eventID].fastestRawTime} />
                           <StatsTable title='Event Managers' rows={statsByEvent[event.eventID].managers} />
@@ -148,7 +175,7 @@ function Events() {
                       )}
                       
                     </div>
-                    <h1>Personal Statistics</h1>
+                    
                   </Accordion.Body>
                 </Accordion.Item>
               ))}
@@ -158,7 +185,7 @@ function Events() {
         {activeTab === 'link-2' && (
           <div>
             <Accordion className='mt-3' onSelect={loadEventStats}>
-              {pastEvents.map(event => (
+              {futureEvents.filter(isEventInProgress).map(event => (
                 <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
                   <Accordion.Header>
                     <span className='w-100 text-center'>{event.title} {event.date}</span>
@@ -186,7 +213,7 @@ function Events() {
         {activeTab === 'link-3' && (
           <div>
             <Accordion className='mt-3' onSelect={loadEventStats}>
-              {pastEvents.map(event => (
+              {futureEvents.map(event => (
                 <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
                   <Accordion.Header>
                     <span className='w-100 text-center'>{event.title} {event.date}</span>
@@ -205,6 +232,8 @@ function Events() {
                       <p>End Time: {event.endTime}</p>
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
+                    <Button className='bg-danger'>Register</Button>
+                    <Button className='bg-danger'>Manage</Button>
                   </Accordion.Body>
                 </Accordion.Item>
               ))}

@@ -190,6 +190,19 @@ def pastEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
+#Gets past events
+@app.get("/api/getFutureEvents")
+@login_required
+def futureEvents():
+    rows = db.session.execute(text("""
+        SELECT *
+        FROM Event
+        WHERE DATE('NOW') <= date
+        ORDER BY date;
+    """)).mappings().all()
+
+    return jsonify(events=[dict(row) for row in rows])
+
 #Gets event general statistics
 @app.get("/api/generalEventStats/<int:eventID>")
 @login_required
@@ -359,6 +372,24 @@ def generalEventStats(eventID):
         ORDER BY ROUND(-(r2.scoreTime - r1.scoreTime), 3) DESC;
     """), args).mappings().all()
 
+    args = {'eventID': eventID, 'userID': current_user.userID}
+
+    personalRun = db.session.execute(text("""
+
+        WITH DriverRuns AS (
+            SELECT e.title, u.firstName, u.lastName, ru.runNumber, ru.runTime, ru.runID
+            FROM Run AS ru INNER JOIN Registration AS r ON ru.registrationID = r.registrationID
+            INNER JOIN User AS u ON r.userID = u.userID
+            INNER JOIN Event AS e ON r.eventID = e.eventID
+            WHERE r.userID = :userID AND e.eventID = :eventID AND ru.runTime IS NOT NULL
+        )
+        SELECT title AS "Event Title", firstName || ' ' || lastName AS "Driver Name", runNumber AS "Run Number", runTime AS "Raw Time",ROW_NUMBER() OVER ( ORDER BY runTime ASC, runID ASC) AS "Speed Ranking"
+        FROM DriverRuns
+        ORDER BY "Speed Ranking";
+    """), args).mappings().all()
+
+
+
 
     return jsonify(
         managers=[dict(row) for row in managers],
@@ -370,6 +401,7 @@ def generalEventStats(eventID):
         improvedDrivers=[dict(row) for row in improvedDrivers],
         bestWorst=[dict(row) for row in bestWorst],
         firstLast=[dict(row) for row in firstLast],
+        personalRun=[dict(row) for row in personalRun],
     )
 
 
