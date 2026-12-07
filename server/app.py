@@ -557,6 +557,15 @@ def generalEventStats(eventID):
         ORDER BY "Speed Ranking";
     """), args).mappings().all()
 
+    args = {'eventID': eventID}
+
+    notCheckedIn = db.session.execute(text("""
+        SELECT r.registrationID AS "Registration ID", u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", e.date AS "Date", r.checkedIn AS "Checked-In Status"
+        FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        WHERE r.checkedIn = 0 AND r.registrationStatus='Confirmed' AND e.eventID = :eventID;
+    """), args).mappings().all()
+
 
 
 
@@ -571,6 +580,7 @@ def generalEventStats(eventID):
         bestWorst=[dict(row) for row in bestWorst],
         firstLast=[dict(row) for row in firstLast],
         personalRun=[dict(row) for row in personalRun],
+        notCheckedIn=[dict(row) for row in notCheckedIn],
     )
 
 

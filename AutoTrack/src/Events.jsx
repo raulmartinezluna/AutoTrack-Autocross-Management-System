@@ -140,11 +140,20 @@ function Events() {
 
   //Event In Progress Checker
   function isEventInProgress(event) {
-    const now = new Date();
-    const start = new Date('${event.date}T${event.startTime}');
-    const end = new Date('${event.date}T${event.endTime}');
+    const now = new Date()
+    const start = new Date(`${event.date}T${event.startTime}`)
+    const end = new Date(`${event.date}T${event.endTime}`)
 
-    return now >= start && now < end;
+    return now >= start && now <= end
+  }
+
+  //Future Event but without in progress.
+  function isEventLater(event) {
+    const now = new Date()
+    const start = new Date(`${event.date}T${event.startTime}`)
+    const end = new Date(`${event.date}T${event.endTime}`)
+
+    return now < start
   }
 
   //Event loader given eventID gets all stats of past Event
@@ -289,6 +298,13 @@ function Events() {
                       <p>End Time: {event.endTime}</p>
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
+                    {user.isDriver && (
+                      <div>
+                          <StatsTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'] }))} />
+                          <Button>Check In</Button>
+                        <h1>Runs</h1>
+                      </div>
+                    )}
                   </Accordion.Body>
                 </Accordion.Item>
               ))}
@@ -298,7 +314,7 @@ function Events() {
         {activeTab === 'link-3' && (
           <div>
             <Accordion className='mt-3' onSelect={loadEventStats}>
-              {futureEvents.map(event => (
+               {futureEvents.filter(isEventLater).map(event => (
                 <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
                   <Accordion.Header>
                     <span className='w-100 text-center'>{event.title} {event.date}</span>
