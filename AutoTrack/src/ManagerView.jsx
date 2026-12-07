@@ -116,8 +116,107 @@ function PenaltyView() {
 }
 
 function EventView() {
+    const [show, setShow] = useState(false)
+
+    const handleClose = () => setShow(false)
+    const handleShow = () => setShow(true)
+
+    async function createEvent(event) {
+        event.preventDefault()
+
+        const form = new FormData(event.currentTarget)
+        const newEvent = {
+            cost: Number(form.get('cost')),
+            title: form.get('title'),
+            course: form.get('course'),
+            location: form.get('location'),
+            difficulty: form.get('difficulty'),
+            date: form.get('date'),
+            startTime: form.get('startTime'),
+            endTime: form.get('endTime'),
+            numAttempts: Number(form.get('numAttempts'))
+        }
+
+        try {
+            await axios.post('/api/createEvent', newEvent)
+            handleClose()
+        } catch (error) {
+            alert(error.response?.data?.error ?? 'Could not create the event.')
+        }
+    }
+
     return (
         <>
+            <Button variant="danger" onClick={handleShow}>
+                Create Event
+            </Button>
+
+            <Modal show={show} onHide={handleClose}>
+                <Modal.Header closeButton>
+                    <Modal.Title>Event Creation</Modal.Title>
+                </Modal.Header>
+
+                <Form onSubmit={createEvent}>
+                    <Modal.Body>
+
+                        <Form.Group className="mb-3" controlId="cost">
+                            <Form.Label>Cost:</Form.Label>
+                            <Form.Control name="cost" type="number" step="0.01" min="0" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="title">
+                            <Form.Label>Title:</Form.Label>
+                            <Form.Control name="title" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="course">
+                            <Form.Label>Course:</Form.Label>
+                            <Form.Control name="course" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="location">
+                            <Form.Label>Location:</Form.Label>
+                            <Form.Control name="location" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="difficulty">
+                            <Form.Label>Difficulty:</Form.Label>
+                            <Form.Control name="difficulty" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="date">
+                            <Form.Label>Date:</Form.Label>
+                            <Form.Control name="date" type="date" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="startTime">
+                            <Form.Label>Start Time:</Form.Label>
+                            <Form.Control name="startTime" type="time" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="endTime">
+                            <Form.Label>End Time:</Form.Label>
+                            <Form.Control name="endTime" type="time" required />
+                        </Form.Group>
+
+                        <Form.Group className="mb-3" controlId="numAttempts">
+                            <Form.Label>Number of Attempts:</Form.Label>
+                            <Form.Control name="numAttempts" type="number" min="1" required />
+                        </Form.Group>
+
+                    </Modal.Body>
+
+                    <Modal.Footer>
+                        <Button type="button" variant="secondary" onClick={handleClose}>
+                            Close
+                        </Button>
+
+                        <Button type="submit" variant="primary">
+                            Save Event
+                        </Button>
+                    </Modal.Footer>
+                </Form>
+            </Modal>
         </>
     )
 }
@@ -140,16 +239,22 @@ function ManagerView() {
 
     return (
         <main>
-            <CustomNavbar user={user}></CustomNavbar>
+             <CustomNavbar user={user}></CustomNavbar>
             <h1>Manager View</h1>
-            <PenaltyView></PenaltyView>
-            <EventView></EventView>
+
+            <div className="mb-3">
+                <PenaltyView></PenaltyView>
+            </div>
+
+            <div>
+                <EventView></EventView>
+            </div>
             
-            <h1>Events Creation Button</h1>
+            {/* <h1>Events Creation Button</h1>
             <h1>My Events Managing List (Option to remove yourself from list and option to delete event and if time edit them)</h1>
             <h1>Penalty Creation Button</h1>
             <h1>Penalty List (with option to delete them and if time edit them</h1>
-            <h1>Registration Signup list (Pending to be confirmed here via button that accepts them</h1>
+            <h1>Registration Signup list (Pending to be confirmed here via button that accepts them</h1> */}
             
         </main>
     )
