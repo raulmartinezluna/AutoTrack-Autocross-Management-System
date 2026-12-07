@@ -5,6 +5,8 @@ import Login from './Login.jsx'
 import Signup from './Signup.jsx'
 import Home from './Home.jsx'
 import Events from './Events.jsx'
+import DriverView from './DriverView.jsx'
+import ManagerView from './ManagerView.jsx'
 
 function App() {
   return (
@@ -15,6 +17,8 @@ function App() {
       <Route path='/signup' element={<Signup/>}/>
       <Route path='/home' element={<Home/>}></Route>
       <Route path='/events' element={<Events/>}/>
+      <Route path='/driver' element={<DriverView/>}/>
+      <Route path='/manager' element={<ManagerView/>}/>
 
     </Routes>
     </BrowserRouter>

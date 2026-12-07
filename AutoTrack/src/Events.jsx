@@ -10,7 +10,6 @@ function Events() {
   //Check if user is logged in
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
-  //const [authError, setAuthError] = useState('')
 
   useEffect(() => {
     axios.get('/api/checkUser')
@@ -73,6 +72,7 @@ function Events() {
                 <tr key={event.eventID}>
                   <td>{event.title}</td>
                   <td>{event.date}</td>
+                  <td> <button className='btn btn-danger'>Statistics</button></td>
                 </tr>
               ))}
             </tbody>

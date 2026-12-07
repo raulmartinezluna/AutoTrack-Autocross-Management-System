@@ -24,9 +24,8 @@ function Login() {
             })
             navigate('/events', {replace: true})
         } catch (e) {
-            window.alert(e.response?.data?.error ?? 'Could not signup. Try Again')
+            window.alert(e.response?.data?.error ?? 'Could not login. Try Again')
         }
-
     }
 
 

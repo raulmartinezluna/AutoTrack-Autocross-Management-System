@@ -23,12 +23,12 @@ async function logout() {
         <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="me-auto">
-            <Nav.Link href="#events">Events</Nav.Link>
+            <Nav.Link as={Link} to='/events'>Events</Nav.Link>
             {user?.isDriver && (
-            <Nav.Link href="#driver">Driver View</Nav.Link>
+            <Nav.Link as={Link} to='/driver'>Driver View</Nav.Link>
             )}
             {user?.isManager && (
-            <Nav.Link href="#manager">Management View View</Nav.Link>
+            <Nav.Link as={Link} to='/manager'>Management View View</Nav.Link>
             )}
             
           </Nav>
