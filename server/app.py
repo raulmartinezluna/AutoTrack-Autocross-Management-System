@@ -305,6 +305,47 @@ def deleteManagedEvents(eventID):
 
     return "", 201
 
+#Registration
+
+#List of Registered Events
+@app.get("/api/registerEvents")
+@login_required
+def registeredEvents():
+    eventIDs = db.session.execute(text("""
+        SELECT eventID FROM Registration WHERE userID = :userID
+    """), {"userID": current_user.userID}).scalars().all()
+
+    return jsonify(eventIDs=eventIDs)
+
+#Register Event
+@app.post("/api/registerEvents/<int:eventID>")
+@login_required
+def registerEvent(eventID):
+    result = db.session.execute(text("""
+        INSERT INTO Registration (userID, eventID, carID, registrationStatus, registrationDate, carClass, checkedIn)
+        VALUES (:userID, :eventID, :carID, 'Pending', CURRENT_DATE, :carClass, 0);
+    """), {
+        "userID": current_user.userID,
+        "eventID": eventID,
+        "carID": request.get_json().get("carID"),
+        "carClass": request.get_json().get("carClass").strip()
+    })
+
+    db.session.commit()
+    return "", 201
+
+#Delete Registration
+@app.delete("/api/registerEvents/<int:eventID>")
+@login_required
+def unregisterEvent(eventID):
+    db.session.execute(text("""
+        DELETE FROM Registration
+        WHERE userID = :userID AND eventID = :eventID
+    """), {"userID": current_user.userID, "eventID": eventID})
+
+    db.session.commit()
+    return "", 204
+
 #Gets past events
 @app.get("/api/getPastEvents")
 @login_required

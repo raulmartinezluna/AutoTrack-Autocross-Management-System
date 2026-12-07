@@ -30,7 +30,6 @@ function Events() {
 
   //Initial Data
   useEffect(() => {
-    console.log("reached")
     if (!user?.isManager) {
       return
     }
@@ -55,6 +54,52 @@ function Events() {
   }
 
   //Registration Functions
+
+  const [selectedCars, setSelectedCars] = useState({})
+  const [carClasses, setCarClasses] = useState({})
+
+  const [managedRegistrationIDs, setManagedRegistrationIDs] = useState(null)
+
+  //Initial Data
+  useEffect(() => {
+    if (!user?.isDriver) {
+      return
+    }
+    axios.get('/api/registerEvents')
+      .then(({ data }) => setManagedRegistrationIDs(data.eventIDs))
+      .catch(() => alert('Could not load registrations.'))
+  }, [user?.isDriver])
+
+  //Active Registration Toggle
+  async function toggleRegister(eventID, carID, carClass) {
+    if (managedRegistrationIDs === null) {
+      return
+    }
+
+    try {
+      if (managedRegistrationIDs.includes(eventID)) {
+        await axios.delete(`/api/registerEvents/${eventID}`)
+        setManagedRegistrationIDs(previous =>
+          previous.filter(id => id !== eventID)
+        )
+      } else {
+        if (carID == null || carID === '') {
+          alert('Select a car first.')
+          return
+        }
+
+        await axios.post(`/api/registerEvents/${eventID}`, {
+          carID: Number(carID), carClass: carClass
+        })
+
+        setManagedRegistrationIDs(previous => [...previous, eventID])
+      }
+    } catch (error) {
+      console.error(error)
+      alert('Could not update registration.')
+    }
+  }
+
 
   //Load Cars for user
   const [cars, setCars] = useState([])
@@ -274,7 +319,7 @@ function Events() {
                     </div>
                     {user.isDriver && (
                       <div>
-                        <Form.Select name="carID" aria-label="Choose a car" defaultValue="">
+                        <Form.Select name="carID" aria-label="Choose a car" value={selectedCars[event.eventID] ?? ''} onChange={e => setSelectedCars(previous => ({ ...previous, [event.eventID]: e.target.value }))}>
                           <option value="" disabled>
                               {cars.length > 0 ? 'Choose a car' : 'No cars available'}
                           </option>
@@ -284,8 +329,9 @@ function Events() {
                               </option>
                           ))}
                       </Form.Select>
-                        <Button type="button" variant="danger" onClick={() => toggleManage(event.eventID)} >
-                            {managedEventIDs.includes(event.eventID) ? 'Unregister' : 'Register'}
+                      <Form.Control required type="text" placeholder="Class Type" aria-label="Car class" value={carClasses[event.eventID] ?? ''} onChange={({ target: { value } }) => setCarClasses(previous => ({ ...previous, [event.eventID]: value }))} />
+                        <Button type="button" variant="danger" onClick={() => toggleRegister(event.eventID, selectedCars[event.eventID], carClasses[event.eventID])}>
+                            {managedRegistrationIDs?.includes(event.eventID) ? 'Unregister' : 'Register'}
                         </Button>
                       </div>
                     )}
