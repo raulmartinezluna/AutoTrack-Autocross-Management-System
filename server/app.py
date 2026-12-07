@@ -171,11 +171,12 @@ def logout():
 @login_required
 def checkUser():
     print(current_user.firstName)
-    return jsonify(firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver, isManager=current_user.isManager)
+    return jsonify(userID = current_user.userID,firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver, isManager=current_user.isManager)
 
 
 #API (Queries)
 #Events Page Related Queries
+
 #Gets past events
 @app.get("/api/getPastEvents")
 @login_required
@@ -188,6 +189,26 @@ def pastEvents():
     """)).mappings().all()
 
     return jsonify(events=[dict(row) for row in rows])
+
+
+
+# @app.get("/api/getAllStats/eventID")
+# @login_required
+# def allStats():
+#     rows = db.session.execute(text("""
+#     WITH EventStats AS (
+#         SELECT e.eventID, e.title, COUNT(DISTINCT r.userID) AS driverCount, COUNT(ru.runID) AS totalRuns, MIN(ru.runTime) AS fastestTime, AVG(ru.runTime) AS averageTime, MAX(ru.runTime) AS slowestTime
+#         FROM Event AS e LEFT JOIN Registration AS r ON e.eventID = r.eventID
+#         LEFT JOIN Run AS ru ON r.registrationID = ru.registrationID AND ru.runTime IS NOT NULL
+#         GROUP BY e.eventID, e.title
+#     )
+#     SELECT title AS "Event Title", driverCount AS "Driver Count", totalRuns AS "Total Runs", fastestTime AS "Fastest Time", ROUND(averageTime, 4) AS "Average Time", slowestTime AS "Slowest Time"
+#     FROM EventStats;
+#     """)).mappings().all()
+
+#     return jsonify(events=[dict(row) for row in rows])
+
+
 
 #Driver Page Related Queries
 

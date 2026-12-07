@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
 import axios from 'axios'
 import CustomNavbar from './CustomNavbar.jsx'
+import Accordion from 'react-bootstrap/Accordion'
 import Nav from 'react-bootstrap/Nav';
+import AccordionBody from 'react-bootstrap/esm/AccordionBody.js'
 
 
 function Events() {
+  
 
   //Check if user is logged in
   const navigate = useNavigate()
@@ -21,6 +24,9 @@ function Events() {
         })
   }, [navigate])
 
+  //Loader
+
+
   //API Calls for Queries
   const [message, setMessage] = useState('Loading')
   useEffect(() => {
@@ -31,7 +37,7 @@ function Events() {
         setMessage('Message not loaded')
       })
     }, [])
-
+  
   const [activeTab, setActiveTab] = useState('link-2')
   const [pastEvents, setPastEvents] = useState([])
   useEffect(() => {
@@ -39,9 +45,10 @@ function Events() {
       .then(({data}) => setPastEvents(data.events))
       .catch((error) => {
         console.error(error)
-        setMessage('Message not loaded')
+        setMessage('Events not loaded')
       })
     }, [])
+
 
   return (
     <main>
@@ -60,23 +67,34 @@ function Events() {
           </Nav.Item>
         </Nav>
         {activeTab === 'link-1' && (
-          <table className="table table-striped mt-3">
-            <thead>
-              <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Date</th>
-              </tr>
-            </thead>
-            <tbody>
+          <div>
+            <Accordion className='mt-3'>
               {pastEvents.map(event => (
-                <tr key={event.eventID}>
-                  <td>{event.title}</td>
-                  <td>{event.date}</td>
-                  <td> <button className='btn btn-danger'>Statistics</button></td>
-                </tr>
+                <Accordion.Item key={event.eventID} eventKey={String(event.date)}>
+                  <Accordion.Header>
+                    <span className='w-100 text-center'>{event.title} {event.date}</span>
+                    </Accordion.Header>
+                  <Accordion.Body>
+                    <div>
+                      <h1>General Event Info</h1>
+                      <p>Event ID: {event.eventID}</p>
+                      <p>Title: {event.title}</p>
+                      <p>Date: {event.date}</p>
+                      <p>Location: {event.location}</p>
+                      <p>Course: {event.course}</p>
+                      <p>Difficulty: {event.difficulty}</p>
+                      <p>Cost: ${event.cost}</p>
+                      <p>Start Time: {event.startTime}</p>
+                      <p>End Time: {event.endTime}</p>
+                      <p>Max Attempts: {event.numAttempts}</p>
+                    </div>
+                    <h1>General Statistics</h1>
+                    <h1>Personal Statistics</h1>
+                  </Accordion.Body>
+                </Accordion.Item>
               ))}
-            </tbody>
-          </table>
+            </Accordion>
+          </div>
         )}
         {activeTab === 'link-2' && (
           <table className="table table-striped mt-3">
@@ -114,7 +132,12 @@ function Events() {
                   <td>{event.title}</td>
                   <td>{event.date}</td>
                   {user.isDriver && (
+                    // Add option to register and unregister based off matching id
                     <td> <button className='btn btn-danger'>Register</button></td>
+                  )}
+                  {user.isManager && (
+                    // Add option to manage and unmanage based off matching eventID to what the userManages
+                    <td> <button className='btn btn-danger'>Manage</button></td>
                   )}
                 </tr>
               ))}
