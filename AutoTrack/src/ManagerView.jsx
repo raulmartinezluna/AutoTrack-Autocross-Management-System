@@ -23,19 +23,68 @@ function PenaltyView() {
         }
 
         try {
-            await axios.post('/api/createPenalty', penalty)
-            //onCarCreated({...car, carID: data.carID})
+            const {data} = await axios.post('/api/createPenalty', penalty)
+            setPenalties(previous => [ ...previous, {...penalty, penaltyID: data.penaltyID}])
             handleClose()
         } catch (error) {
             alert(error.response?.data?.error ?? 'Could not create the penalty.')
         }
     }
 
+    //View Penalties
+    const [penalties, setPenalties] = useState([])
+
+    useEffect(() => {
+        async function loadPenalties() {
+            try {
+                const { data } = await axios.get('/api/penalties')
+                setPenalties(data.penalties)
+            } catch (error) {
+                console.error('Could not load your cars:', error)
+            }
+        }
+
+        loadPenalties()
+    }, [])
+
+    //Delete Penalties
+    async function deletePenalty(penaltyID) {
+    try {
+        await axios.delete(`/api/penalties/${penaltyID}`)
+        setPenalties(previous => previous.filter(penalty => penalty.penaltyID !== penaltyID))
+    } catch (error) {
+        alert('Could not delete the penalty.')
+    }}
+
     return(
         <>
-        <Button variant="danger" onClick={handleShow}>
-            Add
-        </Button>
+        <h2 className="text-start px-5">Penalties</h2>
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {penalties.map(penalty => (
+                        <tr key={penalty.penaltyID}>
+                            <td>{penalty.time}</td>
+                            <td>{penalty.description}</td>
+                            <td>
+                                <Button type="button" variant="outline-danger" size="sm" onClick={() => deletePenalty(penalty.penaltyID)}>
+                                    Delete
+                                </Button>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+        <div className='w-100 d-flex justify-content-end px-5'>
+            <Button variant="danger" onClick={handleShow}>
+                Add
+            </Button>
+        </div>
         <Modal show={show} onHide={handleClose}>
             <Modal.Header closeButton>
             <Modal.Title>Penalty Creation</Modal.Title>
@@ -92,7 +141,7 @@ function ManagerView() {
     return (
         <main>
             <CustomNavbar user={user}></CustomNavbar>
-            <h1>Manager View (Try to folow color scheme of login/signup)</h1>
+            <h1>Manager View</h1>
             <PenaltyView></PenaltyView>
             <EventView></EventView>
             

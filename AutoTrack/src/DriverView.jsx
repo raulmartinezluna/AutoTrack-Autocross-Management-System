@@ -117,8 +117,7 @@ function DriverView() {
         setCars(previous => previous.filter(car => car.carID !== carID))
     } catch (error) {
         alert('Could not delete the car.')
-    }
-}
+    }}
 
     return (
         <main>

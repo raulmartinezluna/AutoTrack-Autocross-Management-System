@@ -234,6 +234,7 @@ def createPenalty():
     db.session.commit()
 
     return jsonify(penaltyID=penalty.penaltyID), 201
+
 #Get Penalties List
 @app.get("/api/penalties")
 @login_required
@@ -241,6 +242,7 @@ def listPenaltis():
     penalties = Penalty.query.all()
 
     return jsonify(penalties=[{"penaltyID": penalty.penaltyID,"time": penalty.time,"description": penalty.description,} for penalty in penalties])
+
 #Delete Penalties
 @app.delete("/api/penalties/<int:penaltyID>")
 @login_required
