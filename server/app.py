@@ -210,9 +210,166 @@ def generalEventStats(eventID):
         WHERE r.eventID = :eventID AND r.registrationStatus = 'Pending';
     """), args).mappings().all()
 
+    checkedInDrivers = db.session.execute(text("""
+        SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status"
+        FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        INNER JOIN Car AS c ON r.carID = c.carID
+        WHERE r.checkedIn = 1 AND e.eventID = :eventID;
+    """), args).mappings().all()
+
+    fastestRawTime = db.session.execute(text("""
+        SELECT e.title AS "Event Title", u.firstName || ' ' || u.lastName AS "Driver Name", c.model AS "Car Model", ru.runNumber AS "Run Number", ru.runTime AS "Raw Time"
+        FROM Run AS ru INNER JOIN Registration AS r ON ru.registrationID = r.registrationID
+        INNER JOIN User AS u ON r.userID = u.userID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        INNER JOIN Car AS c ON r.carID = c.carID
+        WHERE e.eventID = 1
+            AND ru.runTime = (
+                SELECT MIN(ru2.runTime)
+                FROM Run AS ru2
+                INNER JOIN Registration AS r2 ON ru2.registrationID = r2.registrationID
+                WHERE r2.eventID = :eventID
+            );
+    """), args).mappings().all()
+    
+    penaltyAdjustLeaderboard = db.session.execute(text("""
+        WITH time_cte (userID, carID, scoreTime, rawTime, penaltyTime, runNumber) AS (
+            SELECT r.userID, rg.carID, r.runTime+COALESCE(SUM(p.time), 0), r.runTime, COALESCE(SUM(p.time), 0), r.runNumber
+            FROM Registration rg
+            INNER JOIN Run r ON rg.registrationID = r.registrationID
+            LEFT JOIN RunPenalty rp ON r.runID = rp.runID
+            LEFT JOIN Penalty p on rp.penaltyID = p.penaltyID
+            WHERE eventID = :eventID
+            group by r.runID
+        )
+
+        SELECT DENSE_RANK() OVER (ORDER BY t.scoreTime ASC) AS 'Position', u.firstName || ' ' || u.lastName AS 'Name', c.year || ' '|| c.model AS 'Car', t.scoreTime AS 'Time', t.rawTime AS 'Raw Time', t.penaltyTime AS 'Time Deductions', t.runNumber AS 'Attempt Number'
+        FROM time_cte AS t
+        INNER JOIN User AS u on t.userID = u.userID
+        INNER JOIN Car AS c on t.carID = c.carID
+        ORDER BY t.scoreTime ASC;
+    """), args).mappings().all()
+
+    slowDrivers = db.session.execute(text("""
+        WITH run_cte (runID, userID, scoreTime) AS (
+        SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0)
+        FROM Run AS r
+        LEFT JOIN RunPenalty rp ON r.runID = rp.runID
+        LEFT JOIN Penalty p on rp.penaltyID = p.penaltyID
+        INNER JOIN Registration AS rg ON rg.registrationID = r.registrationID
+        WHERE rg.eventID = :eventID
+        GROUP BY r.runID
+        ),
+
+        user_avg_cte (userID, avgTime) AS (
+            SELECT r.userID, AVG(r.scoreTime)
+            FROM run_cte AS r
+            GROUP BY r.userID
+        ),
+
+        avg_cte (avgTime) AS (
+            SELECT AVG(a.avgTime)
+            FROM user_avg_cte AS a
+        )
+
+        Select DISTINCT u.firstName || ' ' || u.lastName AS 'Faster Then Avg'
+        FROM run_cte AS a
+        INNER JOIN User as u ON a.userID = u.userID
+        WHERE a.scoreTime > (
+            SELECT avg.avgTime
+            FROM avg_cte AS avg
+        );
+        
+    """), args).mappings().all()
+
+    improvedDrivers = db.session.execute(text("""
+                        WITH run_cte (runID, userID, scoreTime, runNum) AS (
+                    SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0), r.runNumber
+                    FROM Run AS r
+                    LEFT JOIN RunPenalty rp ON r.runID = rp.runID
+                    LEFT JOIN Penalty p on rp.penaltyID = p.penaltyID
+                    INNER JOIN Registration AS rg ON rg.registrationID = r.registrationID
+                    WHERE rg.eventID = :eventID
+                    GROUP BY r.runID
+                ),
+
+                improved_cte AS (
+                    SELECT r1.userID
+                    FROM run_cte as r1
+                    GROUP BY r1.userID
+                    HAVING COUNT(*) >= 2 AND NOT EXISTS (
+                        SELECT 1
+                        FROM run_cte as r2
+                        INNER JOIN run_cte as r3 ON r2.userID = r3.userID
+                        WHERE r2.userID = r1.userID AND r2.runNum < r3.runNum AND r2.scoreTime <= r3.scoreTime
+                    )
+                )
+
+                SELECT u.firstName || ' ' || u.lastName AS 'Always Improving'
+                FROM improved_cte AS r
+                INNER JOIN User as u ON r.userID = u.userID;
+            """), args).mappings().all()
+
+    bestWorst = db.session.execute(text("""
+                WITH run_cte (runID, userID, scoreTime) AS (
+            SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0)
+            FROM Run AS r
+            LEFT JOIN RunPenalty rp ON r.runID = rp.runID
+            LEFT JOIN Penalty p on rp.penaltyID = p.penaltyID
+            INNER JOIN Registration AS rg ON rg.registrationID = r.registrationID
+            WHERE rg.eventID = :eventID
+            GROUP BY r.runID
+        ),
+
+        min_max_cte(userID, fastest, slowest) AS (
+            SELECT r.userID, MIN(r.scoreTime), MAX(r.scoreTime)
+            FROM run_cte AS r
+            GROUP BY r.userID
+        )
+
+        SELECT DENSE_RANK() OVER (ORDER BY ROUND(-(m.fastest - m.slowest), 3) DESC) as 'Position', u.firstName || ' ' || u.lastName AS 'Name', m.fastest AS 'Best Run', m.slowest AS 'Worst Run', ROUND(ABS((m.fastest - m.slowest)), 3) AS 'Delta'
+        FROM min_max_cte m
+        INNER JOIN User AS u ON m.userID = u.userID
+        ORDER BY ROUND(-(m.fastest - m.slowest), 3) DESC;
+    """), args).mappings().all()
+
+    firstLast = db.session.execute(text("""
+                WITH run_cte (runID, userID, scoreTime, runNum) AS (
+            SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0), r.runNumber
+            FROM Run AS r
+            LEFT JOIN RunPenalty rp ON r.runID = rp.runID
+            LEFT JOIN Penalty p on rp.penaltyID = p.penaltyID
+            INNER JOIN Registration AS rg ON rg.registrationID = r.registrationID
+            WHERE rg.eventID = :eventID
+            GROUP BY r.runID
+        ),
+
+        first_last(userID, first, last) AS (
+            SELECT r.userID, MIN(r.runNum), MAX(r.runNum)
+            FROM run_cte AS r
+            GROUP BY r.userID
+        )
+
+        SELECT DENSE_RANK() OVER (ORDER BY ROUND(-(r2.scoreTime - r1.scoreTime), 3) DESC) as 'Position', u.firstName || ' ' || u.lastName AS 'Name', ROUND(ABS(r2.scoreTime - r1.scoreTime), 3) AS 'Run: Last - First'
+        FROM first_last f
+        INNER JOIN run_cte r1 ON r1.userID = f.userID AND f.first = r1.runNum
+        INNER JOIN run_cte r2 ON r2.userID = f.userID AND f.last = r2.runNum
+        INNER JOIN User AS u ON f.userID = u.userID
+        ORDER BY ROUND(-(r2.scoreTime - r1.scoreTime), 3) DESC;
+    """), args).mappings().all()
+
+
     return jsonify(
         managers=[dict(row) for row in managers],
-        pendingApplicants=[dict(row) for row in pendingApplicants]
+        pendingApplicants=[dict(row) for row in pendingApplicants],
+        checkedInDrivers=[dict(row) for row in checkedInDrivers],
+        fastestRawTime=[dict(row) for row in fastestRawTime],
+        penaltyAdjustLeaderboard=[dict(row) for row in penaltyAdjustLeaderboard],
+        slowDrivers=[dict(row) for row in slowDrivers],
+        improvedDrivers=[dict(row) for row in improvedDrivers],
+        bestWorst=[dict(row) for row in bestWorst],
+        firstLast=[dict(row) for row in firstLast],
     )
 
 

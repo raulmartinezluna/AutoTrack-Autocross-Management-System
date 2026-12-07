@@ -54,7 +54,7 @@ function Events() {
     }
   }
 
-  //Reads my unified json query for gen stats and converts it to a table.
+  //Reads unified json query for gen stats and converts it to a table.
   function StatsTable({ title, rows }) {
     if (!Array.isArray(rows)) {
     return <p>{title}: Data unavailable</p>
@@ -135,8 +135,15 @@ function Events() {
                       <h1>General Statistics</h1>
                       {statsByEvent[event.eventID] && (
                         <>
+                          <StatsTable title='Penalty Adjusted Leaderboard' rows={statsByEvent[event.eventID].penaltyAdjustLeaderboard} />
+                          <StatsTable title='Fastest Raw Time' rows={statsByEvent[event.eventID].fastestRawTime} />
                           <StatsTable title='Event Managers' rows={statsByEvent[event.eventID].managers} />
                           <StatsTable title='Pending Applications' rows={statsByEvent[event.eventID].pendingApplicants} />
+                          <StatsTable title='Checked In Drivers' rows={statsByEvent[event.eventID].checkedInDrivers} />
+                          <StatsTable title='Drivers With a Slower-Than-Average Run' rows={statsByEvent[event.eventID].slowDrivers} />
+                          <StatsTable title='Drivers Who Improved on Every Run' rows={statsByEvent[event.eventID].improvedDrivers} />
+                          <StatsTable title='Best-to-Worst Run Time Spread' rows={statsByEvent[event.eventID].bestWorst} />
+                          <StatsTable title='First-to-Last Run Time Change' rows={statsByEvent[event.eventID].firstLast} />
                         </>
                       )}
                       
