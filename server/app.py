@@ -645,7 +645,7 @@ def getManagedEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
-#Deletes an event managed by the current user
+#Deletes an event managed by the current user (manager)
 @app.delete("/api/deleteEvent/<int:eventID>")
 @login_required
 def deleteEvent(eventID):
@@ -673,6 +673,63 @@ def deleteEvent(eventID):
     if result.rowcount == 0:
         db.session.rollback()
         return jsonify(error="You do not manage this event or it does not exist"), 404
+
+    #Saves changes to the database
+    db.session.commit()
+
+    return "", 204
+
+#Gets pending registrations for events managed by the current user (manager)
+@app.get("/api/getPendingRegistrations")
+@login_required
+def getPendingRegistrations():
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    #Gets pending registrations for managed events
+    rows = db.session.execute(text("""
+        SELECT r.registrationID, u.firstName || ' ' || u.lastName AS person, c.year || ' ' || c.model AS car, e.title AS eventName
+        FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
+        INNER JOIN Car AS c ON r.carID = c.carID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        INNER JOIN ManagesEvent AS m ON r.eventID = m.eventID
+        WHERE m.userID = :userID AND r.registrationStatus = 'Pending';
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    return jsonify(registrations=[dict(row) for row in rows])
+
+#Approves a pending registration for a managed event
+@app.patch("/api/approveRegistration/<int:registrationID>")
+@login_required
+def approveRegistration(registrationID):
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    #Updates the registration status to Confirmed
+    result = db.session.execute(text("""
+        UPDATE Registration
+        SET registrationStatus = 'Confirmed'
+        WHERE registrationID = :registrationID AND registrationStatus = 'Pending'
+        AND EXISTS (
+            SELECT 1
+            FROM ManagesEvent AS m 
+            WHERE m.eventID = Registration.eventID AND m.userID = :userID
+        );
+    """), {
+        "registrationID": registrationID,
+        "userID": current_user.userID
+    })
+
+    #Checks if the registration was updated
+    if result.rowcount == 0:
+        db.session.rollback()
+        return jsonify(error="No matching pending registration for your managed events"), 404
 
     #Saves changes to the database
     db.session.commit()
