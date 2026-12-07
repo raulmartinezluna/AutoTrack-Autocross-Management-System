@@ -735,3 +735,67 @@ def approveRegistration(registrationID):
     db.session.commit()
 
     return "", 204
+
+#Gets statistics for the user (manager)
+@app.get("/api/getManagerStats")
+@login_required
+def getManagerStats():
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    #Counts events managed by the current manager
+    managedEventCount = db.session.execute(text("""
+        SELECT COUNT(m.eventID) AS managedEventCount
+        FROM User AS u LEFT JOIN ManagesEvent AS m ON u.userID = m.userID
+        WHERE u.isManager = 1 AND u.userID = :userID
+        GROUP BY u.userID;
+    """), {
+        "userID": current_user.userID
+    }).scalar()
+
+    #Gets confirmed drivers who have not checked in
+    uncheckedDrivers = db.session.execute(text("""
+        SELECT r.registrationID, u.firstName || ' ' || u.lastName AS driverName, e.title AS eventTitle, e.date AS date, r.checkedIn
+        FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        INNER JOIN ManagesEvent AS m ON e.eventID = m.eventID
+        WHERE r.checkedIn = 0 AND r.registrationStatus = 'Confirmed' AND m.userID = :userID;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    #Counts registered drivers for each managed event
+    registrationCounts = db.session.execute(text("""
+        SELECT e.eventID, e.title AS eventTitle, e.date, COUNT(r.registrationID) AS registrationCount
+        FROM Event AS e LEFT JOIN Registration AS r ON e.eventID = r.eventID
+        INNER JOIN ManagesEvent AS m ON e.eventID = m.eventID
+        WHERE m.userID = :userID
+        GROUP BY e.eventID, e.title, e.date;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    #Gets detailed statistics for each managed event 
+    eventStats = db.session.execute(text("""
+        WITH EventStats AS (
+            SELECT e.eventID, e.title, COUNT(DISTINCT r.userID) AS driverCount, COUNT(ru.runID) AS totalRuns, MIN(ru.runTime) AS fastestTime, AVG(ru.runTime) AS averageTime, MAX(ru.runTime) AS slowestTime
+            FROM Event AS e LEFT JOIN Registration AS r ON e.eventID = r.eventID
+            LEFT JOIN Run AS ru ON r.registrationID = ru.registrationID AND ru.runTime IS NOT NULL
+            INNER JOIN ManagesEvent AS m ON e.eventID = m.eventID
+            WHERE m.userID = :userID
+            GROUP BY e.eventID, e.title
+        )
+        SELECT eventID, title AS eventTitle, driverCount, totalRuns, fastestTime, ROUND(averageTime, 4) AS averageTime, slowestTime
+        FROM EventStats;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    return jsonify(
+        managedEventCount=managedEventCount,
+        uncheckedDrivers=[dict(row) for row in uncheckedDrivers],
+        registrationCounts=[dict(row) for row in registrationCounts],
+        eventStats=[dict(row) for row in eventStats]
+    )
