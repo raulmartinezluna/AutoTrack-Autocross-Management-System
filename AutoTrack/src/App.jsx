@@ -14,7 +14,6 @@ function App() {
       <Route path='/' element={<Login/>}/>
       <Route path='/login' element={<Login/>}/>
       <Route path='/signup' element={<Signup/>}/>
-      <Route path='/home' element={<Home/>}></Route>
       <Route path='/events' element={<Events/>}/>
       <Route path='/driver' element={<DriverView/>}/>
       <Route path='/manager' element={<ManagerView/>}/>
