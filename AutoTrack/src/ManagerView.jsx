@@ -283,7 +283,69 @@ function EventView() {
                             <td>{event.endTime}</td>
                             <td>{event.numAttempts}</td>
                             {/* <td><Button type="button" variant="outline-danger" size="sm" onClick={() => removeManagedEvent(event.eventID)}>Remove Yourself</Button></td> */}
-                            <td><Button type="button" variant="outline-danger" size="sm" onClick={() => deleteEvent(event.eventID)}> Delete Event</Button></td>
+                            <td><Button type="button" variant="outline-danger" size="sm" onClick={() => deleteEvent(event.eventID)}> 
+                                Delete Event
+                                </Button>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+        </>
+    )
+}
+
+function RegistrationView() {
+    const [registrations, setRegistrations] = useState([])
+
+    //Gets pending registrations for managed events
+    async function getPendingRegistrations() {
+        try {
+            const {data} = await axios.get('/api/getPendingRegistrations')
+            setRegistrations(data.registrations)
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    //Approves a pending registration
+    async function approveRegistration(registrationID) {
+        try {
+            await axios.patch(`/api/approveRegistration/${registrationID}`)
+            getPendingRegistrations()
+        } catch (error) {
+            alert(error.response?.data?.error ?? 'Could not approve the registration.')
+        }
+    }
+
+    useEffect(() => {
+        getPendingRegistrations()
+    }, [])
+
+    return (
+        <>
+            <h2 className="text-start px-5">Pending Registrations</h2>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Person</th>
+                        <th scope="col">Car</th>
+                        <th scope="col">Event Name</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {registrations.map(registration => (
+                        <tr key={registration.registrationID}>
+                            <td>{registration.person}</td>
+                            <td>{registration.car}</td>
+                            <td>{registration.eventName}</td>
+                            <td>
+                                <Button type="button" variant="outline-danger" size="sm" onClick={() => approveRegistration(registration.registrationID)}>
+                                    Approve
+                                </Button>
+                            </td>
                         </tr>
                     ))}
                 </tbody>
@@ -319,6 +381,10 @@ function ManagerView() {
 
             <div>
                 <EventView></EventView>
+            </div>
+
+            <div>
+                <RegistrationView></RegistrationView>
             </div>
             
             {/* <h1>Events Creation Button</h1>
