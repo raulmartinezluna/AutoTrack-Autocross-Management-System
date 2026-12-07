@@ -533,3 +533,25 @@ def createEvent():
     db.session.commit()
 
     return jsonify(message="Event created successfully"), 201
+
+#Gets events managed by the current user (manager)
+@app.get("/api/getManagedEvents")
+@login_required
+def getManagedEvents():
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    #Gets all events assigned to the manager
+    rows = db.session.execute(text("""
+        SELECT e.*
+        FROM Event AS e
+        INNER JOIN ManagesEvent AS m ON e.eventID = m.eventID
+        WHERE m.userID = :userID
+        ORDER BY e.date ASC;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    return jsonify(events=[dict(row) for row in rows])
