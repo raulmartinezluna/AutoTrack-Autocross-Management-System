@@ -192,3 +192,47 @@ def pastEvents():
 #Driver Page Related Queries
 
 #Manager Page Related Queries
+
+#Creates a new event
+@app.post("/api/createEvent")
+@login_required
+def createEvent():
+
+    #Checks if the user is a manager
+    if not current_user.isManager:
+        return jsonify(error="User is not a manager"), 403
+
+    data = request.get_json()
+
+    #Inserts the new event into the database
+    newEvent = db.session.execute(text("""
+        INSERT INTO Event (cost, title, course, location, difficulty, date, startTime, endTime, numAttempts)
+        VALUES (:cost, :title, :course, :location, :difficulty, :date, :startTime, :endTime, :numAttempts)
+    """), {
+        "cost": data["cost"],
+        "title": data["title"],
+        "course": data["course"],
+        "location": data["location"],
+        "difficulty": data["difficulty"],
+        "date": data["date"],
+        "startTime": data.get("startTime"),
+        "endTime": data.get("endTime"),
+        "numAttempts": data["numAttempts"]
+    })
+
+    #Gets ID of the new event
+    eventID = newEvent.lastrowid
+
+    #Assigns the manager to the event
+    db.session.execute(text("""
+        INSERT INTO ManagesEvent (userID, eventID)
+        VALUES (:userID, :eventID)
+    """), {
+        "userID": current_user.userID,
+        "eventID": eventID
+    })
+
+    #Saves changes to the database
+    db.session.commit()
+
+    return jsonify(message="Event created successfully"), 201
