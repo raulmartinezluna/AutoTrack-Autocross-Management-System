@@ -46,6 +46,59 @@ class User(UserMixin, db.Model):
         return str(self.userID)
 
 
+
+class Car(db.Model):
+    carID = db.Column(db.Integer, primary_key=True)
+    licenseNumber = db.Column(db.String(30))
+    model = db.Column(db.String(100))
+    year = db.Column(db.Integer)
+    isModified = db.Column(db.Boolean, server_default=text("0"))
+    userID = db.Column(db.Integer)
+
+class Event(db.Model):
+    eventID = db.Column(db.Integer, primary_key=True)
+    cost = db.Column(db.Numeric(10, 2))
+    title = db.Column(db.Text)
+    course = db.Column(db.Text)
+    location = db.Column(db.Text)
+    difficulty = db.Column(db.Text)
+    date = db.Column(db.Date)
+    startTime = db.Column(db.Time)
+    endTime = db.Column(db.Time)
+    numAttempts = db.Column(db.Integer)
+
+class Registration(db.Model):
+    registrationID = db.Column(db.Integer, primary_key=True)
+    userID = db.Column(db.Integer)
+    eventID = db.Column(db.Integer)
+    carID = db.Column(db.Integer)
+    registrationStatus = db.Column(db.String(50))
+    registrationDate = db.Column(db.Date)
+    carClass = db.Column(db.Text)
+    checkedIn = db.Column(db.Boolean, server_default=text("0"))
+
+class Run(db.Model):
+    runID = db.Column(db.Integer, primary_key=True)
+    runTime = db.Column(db.REAL)
+    notes = db.Column(db.Text)
+    runNumber = db.Column(db.Integer)
+    registrationID = db.Column(db.Integer)
+    userID = db.Column(db.Integer)
+
+class Penalty(db.Model):
+    penaltyID = db.Column(db.Integer, primary_key=True)
+    time = db.Column(db.REAL)
+    description = db.Column(db.Text)
+
+class ManagesEvent(db.Model):
+    userID = db.Column(db.Integer, primary_key=True)
+    eventID = db.Column(db.Integer, primary_key=True)
+
+class RunPenalty(db.Model):
+    runID = db.Column(db.Integer, primary_key=True)
+    penaltyID = db.Column(db.Integer, primary_key=True)
+
+
 with app.app_context():
     print(inspect(db.engine).get_table_names())
 
