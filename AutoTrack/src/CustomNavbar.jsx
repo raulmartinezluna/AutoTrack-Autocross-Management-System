@@ -32,8 +32,11 @@ async function logout() {
             )}
             
           </Nav>
-          <Navbar.Text className=''>
-            Signed in as: <Link onClick={logout}>{user?.firstName} {user?.lastName}</Link>
+          <Navbar.Text>
+            Signed in as:{' '}
+            <button type="button" className="btn btn-link p-0" onClick={logout}>
+              {user?.firstName} {user?.lastName}
+            </button>
           </Navbar.Text>
         </Navbar.Collapse>
       </Container>

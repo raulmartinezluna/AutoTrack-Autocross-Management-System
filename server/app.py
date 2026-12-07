@@ -372,6 +372,20 @@ def futureEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
+#Updates registration
+@app.patch("/api/checkIn/<int:registrationID>")
+def checkIn(registrationID):
+
+    db.session.execute(text("""
+        UPDATE Registration
+        SET checkedIn = 1
+        WHERE registrationID = :registrationID;
+    """), {'registrationID': registrationID})
+
+    db.session.commit()
+    return "", 204
+
+
 #Gets event general statistics
 @app.get("/api/generalEventStats/<int:eventID>")
 @login_required

@@ -69,7 +69,7 @@ function Signup() {
                             Back to Login
                             </Link>
                         </Form.Text>
-                        <Button className='bg-danger' type="submit">Submit form</Button>
+                        <Button className='bg-danger' type="submit">Signup</Button>
                     </Form.Group>
                 </Form>
             </div>

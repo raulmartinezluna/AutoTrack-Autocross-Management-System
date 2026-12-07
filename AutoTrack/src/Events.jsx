@@ -7,6 +7,9 @@ import Nav from 'react-bootstrap/Nav';
 import Button from 'react-bootstrap/Button';
 import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form';
+import Container from 'react-bootstrap/Container';
+import Row from 'react-bootstrap/Row';
+import Col from 'react-bootstrap/Col';
 
 
 function Events() {
@@ -173,43 +176,93 @@ function Events() {
 
   //Reads unified json query for gen stats and converts it to a table.
   function StatsTable({ title, rows }) {
-    // if (rows = []) {
-    // return <p>{title}: No personal runs.</p>
-    // }
     if (!Array.isArray(rows)) {
     return <p>{title}: Data unavailable</p>
-  }
+    }
 
-  if (rows.length === 0) {
-    return <p>{title}: No results</p>
-  }
+    if (rows.length === 0) {
+      return <p>{title}: No results</p>
+    }
 
-  const columns = Object.keys(rows[0])
+    const columns = Object.keys(rows[0])
 
-  return (
-    <div className="table-responsive">
-      <Table className="table table-striped">
-        <caption className="caption-top fw-semibold">{title}</caption>
-        <thead>
-          <tr>
-            {columns.map(column => (
-              <th key={column} scope="col">{column}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
+    return (
+      <div className="table-responsive">
+        <Table className="table table-striped">
+          <caption className="caption-top fw-semibold">{title}</caption>
+          <thead>
+            <tr>
               {columns.map(column => (
-                <td key={column}>{row[column] ?? '—'}</td>
+                <th key={column} scope="col">{column}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </Table>
-    </div>
-  )
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                {columns.map(column => (
+                  <td key={column}>{row[column] ?? '—'}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    )
+  }
+
+  //For Checking in Driver based of registrationID
+  async function checkInDriver(registrationID, eventID) {
+  try {
+    await axios.patch(`/api/checkIn/${registrationID}`)
+    loadEventStats(eventID)
+  } catch (error) {
+    alert(error.response?.data?.error ?? 'Could not Check In.')
+  }
 }
+
+  //For the checkinTable parses through and shows button to checkin users.
+  function CheckInTable({ title, rows, eventID, registrationID }) {
+    if (!Array.isArray(rows)) {
+    return <p>{title}: Data unavailable</p>
+    }
+
+    if (rows.length === 0) {
+      return <p>{title}: No results</p>
+    }
+
+    const columns = Object.keys(rows[0])
+
+    return (
+      <div className="table-responsive">
+        <Table className="table table-striped">
+          <caption className="caption-top fw-semibold">{title}</caption>
+          <thead>
+            <tr>
+              {columns.map(column => (
+                <th key={column} scope="col">{column}</th>
+              ))}
+              <th>Check In</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                {columns.map(column => (
+                  <td key={column}>{row[column] ?? '—'}</td>
+                ))}
+                <td>
+                  <Button onClick={() => checkInDriver(row.registrationID, row.eventID)}>
+                    Check In
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    )
+  }
 
 
   return (
@@ -300,8 +353,7 @@ function Events() {
                     </div>
                     {user.isDriver && (
                       <div>
-                          <StatsTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'] }))} />
-                          <Button>Check In</Button>
+                          <CheckInTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'], registrationID: row['Registration ID'], eventID: event.eventID }))} />
                         <h1>Runs</h1>
                       </div>
                     )}

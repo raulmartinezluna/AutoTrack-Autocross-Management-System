@@ -49,7 +49,7 @@ function Login() {
                         <br></br> 
                     </Form.Text>
                     
-                    <Button className='bg-danger' type="submit">Submit form</Button>
+                    <Button className='bg-danger' type="submit">Login</Button>
                 </Form.Group>
                 Don't have an account? {' '}
                 <Link to='/signup' className='link-danger'>
