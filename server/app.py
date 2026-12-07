@@ -175,6 +175,7 @@ def checkUser():
 
 
 #API (Queries)
+#Events Page Related Queries
 #Gets past events
 @app.get("/api/getPastEvents")
 @login_required
@@ -188,7 +189,6 @@ def pastEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
-@app.get("/api/message")
-@login_required
-def list():
-    return jsonify(message="This is setup for backend")
+#Driver Page Related Queries
+
+#Manager Page Related Queries
