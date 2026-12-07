@@ -6,6 +6,7 @@ import Accordion from 'react-bootstrap/Accordion'
 import Nav from 'react-bootstrap/Nav';
 import Button from 'react-bootstrap/Button';
 import Table from 'react-bootstrap/Table'
+import Form from 'react-bootstrap/Form';
 
 
 function Events() {
@@ -52,6 +53,19 @@ function Events() {
       alert('Could not update manage events.')
     }
   }
+
+  //Registration Functions
+
+  //Load Cars for user
+  const [cars, setCars] = useState([])
+
+  useEffect(() => {
+      if (!user?.isDriver) return
+
+      axios.get('/api/myCars')
+          .then(({ data }) => setCars(data.cars))
+          .catch(() => alert('Could not load your cars.'))
+  }, [user?.isDriver])
 
 
   //API Calls for Queries
@@ -259,14 +273,27 @@ function Events() {
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
                     {user.isDriver && (
-                        <Button className='bg-danger'>Register</Button>
-                      )
-                    }
-                    {user?.isManager && managedEventIDs !== null && (
+                      <div>
+                        <Form.Select name="carID" aria-label="Choose a car" defaultValue="">
+                          <option value="" disabled>
+                              {cars.length > 0 ? 'Choose a car' : 'No cars available'}
+                          </option>
+                          {cars.map(car => (
+                              <option key={car.carID} value={car.carID}>
+                                  {car.year} {car.model} ({car.licenseNumber})
+                              </option>
+                          ))}
+                      </Form.Select>
+                        <Button type="button" variant="danger" onClick={() => toggleManage(event.eventID)} >
+                            {managedEventIDs.includes(event.eventID) ? 'Unregister' : 'Register'}
+                        </Button>
+                      </div>
+                    )}
+                    {user.isManager && (
                       <Button type="button" variant="danger" onClick={() => toggleManage(event.eventID)} >
                           {managedEventIDs.includes(event.eventID) ? 'Unmanage' : 'Manage'}
                       </Button>
-                  )}
+                    )}
                   </Accordion.Body>
                 </Accordion.Item>
               ))}
