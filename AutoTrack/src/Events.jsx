@@ -7,9 +7,53 @@ import Nav from 'react-bootstrap/Nav';
 import Button from 'react-bootstrap/Button';
 import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form';
-import Container from 'react-bootstrap/Container';
-import Row from 'react-bootstrap/Row';
-import Col from 'react-bootstrap/Col';
+import Modal from 'react-bootstrap/Modal'
+
+function RunModal() {
+  const [show, setShow] = useState(false)
+
+  const handleClose = () => setShow(false)
+  const handleShow = () => setShow(true)
+
+  return (
+    <>
+      <Button variant="danger" onClick={handleShow}>
+        Add Run
+      </Button>
+      <Modal show={show} onHide={handleClose}>
+        <Modal.Header closeButton>
+          <Modal.Title>Add Run</Modal.Title>
+        </Modal.Header>
+        <Form onSubmit=''>
+            <Modal.Body>
+              <Form.Group className="mb-3" controlId="runTime">
+                <Form.Label>Run time (seconds)</Form.Label>
+                <Form.Control
+                  name="runTime"
+                  type="number"
+                  required
+                />
+              </Form.Group>
+
+              <Form.Group className="mb-3" controlId="runNotes">
+                <Form.Label>Notes</Form.Label>
+                <Form.Control name="notes" as="textarea" rows={2} required/>
+              </Form.Group>
+            </Modal.Body>
+
+          <Modal.Footer>
+              <Button type="button" variant="secondary" onClick={handleClose}>
+                  Close
+              </Button>
+              <Button type="submit" variant="primary">
+                  Save Run
+              </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+    </>
+  )
+}
 
 
 function Events() {
@@ -307,9 +351,7 @@ function Events() {
                   <p> {row['Run Count']}/{maxTries}</p>
                 </td>
                 <td>
-                  <Button disabled={row['Run Count'] >= event.numAttempts}>
-                    Insert Run
-                  </Button>
+                  <RunModal disabled={row['Run Count']  >= event.numAttempts}/>
                 </td>
               </tr>
             ))}
