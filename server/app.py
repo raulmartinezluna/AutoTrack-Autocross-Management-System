@@ -161,11 +161,6 @@ def login():
 
     user = db.session.scalar(db.select(User).where(User.username == username))
 
-    print(user)
-    print(username)
-    print(password)
-    print(user.check_password(password))
-
     if user is None or not user.check_password(password):
         return jsonify(error="Invalid username or password"), 401
 
@@ -182,7 +177,6 @@ def logout():
 @app.get("/api/checkUser")
 @login_required
 def checkUser():
-    print(current_user.firstName)
     return jsonify(userID = current_user.userID,firstName=current_user.firstName, lastName=current_user.lastName, isDriver = current_user.isDriver, isManager=current_user.isManager)
 
 
