@@ -604,6 +604,85 @@ def generalEventStats(eventID):
 
 #Driver Page Related Queries
 
+#Gets statistics for the user (driver)
+@app.get("/api/getDriverStats")
+@login_required
+def getDriverStats():
+
+    #Checks if the user is a driver
+    if not current_user.isDriver:
+        return jsonify(error="User is not a driver"), 403
+
+    #Counts registrations for the current driver 
+    registrationCount = db.session.execute(text("""
+        SELECT COUNT(r.registrationID) AS registrationCount
+        FROM User AS u LEFT JOIN Registration AS r ON u.userID = r.userID
+        WHERE u.isDriver = 1 AND u.userID = :userID
+        GROUP BY u.userID;
+    """), {
+        "userID": current_user.userID
+    }).scalar()
+
+    #Gets registration history for the current driver 
+    registrationHistory = db.session.execute(text("""
+        SELECT u.firstName || ' ' || u.lastName AS driverName, e.title AS eventTitle, e.date, e.location, r.registrationStatus
+        FROM User AS u INNER JOIN Registration AS r ON u.userID = r.userID
+        INNER JOIN Event AS e ON r.eventID = e.eventID
+        WHERE u.userID = :userID AND u.isDriver = 1;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    #Gets completed runs for drivers without penalties
+    penaltyFreeRuns = db.session.execute(text("""
+        WITH DriverRuns AS (
+            SELECT u.userID, u.firstName, u.lastName, e.eventID, e.title, ru.runID
+            FROM User AS u INNER JOIN Registration AS r ON u.userID = r.userID
+            INNER JOIN Event AS e ON r.eventID = e.eventID
+            INNER JOIN Run AS ru ON r.registrationID = ru.registrationID
+            WHERE u.isDriver = 1 AND ru.runTime IS NOT NULL
+            AND u.userID = :userID
+        )
+        SELECT d.title AS eventTitle, d.firstName || ' ' || d.lastName AS driverName, COUNT(d.runID) AS totalRunsCompleted
+        FROM DriverRuns AS d
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM Run AS ru2 INNER JOIN Registration AS r2 ON ru2.registrationID = r2.registrationID
+            INNER JOIN RunPenalty AS rp ON ru2.runID = rp.runID
+            WHERE r2.userID = d.userID
+        )
+        GROUP BY d.eventID, d.userID, d.title, d.firstName, d.lastName;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    #Gets run attempt statistics for the current driver
+    attemptStats = db.session.execute(text("""
+        WITH RunCounts AS (
+            SELECT r.registrationID, e.title, u.firstName, u.lastName, e.numAttempts, COUNT(ru.runID) AS runsUsed
+            FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
+            INNER JOIN Event AS e ON r.eventID = e.eventID
+            LEFT JOIN Run AS ru ON r.registrationID = ru.registrationID
+            WHERE u.userID = :userID
+            GROUP BY r.registrationID, e.title, u.firstName, u.lastName, e.numAttempts
+        )
+        SELECT title AS eventTitle, firstName || ' ' || lastName AS driverName, runsUsed, numAttempts AS maxAttempts,
+            CASE
+                WHEN runsUsed >= numAttempts THEN 'Limit Reached'
+                ELSE 'Attempts Remaining'
+            END AS attemptStatus
+        FROM RunCounts;
+    """), {
+        "userID": current_user.userID
+    }).mappings().all()
+
+    return jsonify(
+        registrationCount=registrationCount,
+        registrationHistory=[dict(row) for row in registrationHistory],
+        penaltyFreeRuns=[dict(row) for row in penaltyFreeRuns],
+        attemptStats=[dict(row) for row in attemptStats]
+    )
+
 #Manager Page Related Queries
 
 #Creates a new event
