@@ -1,3 +1,11 @@
+/*
+DriverView.jsx Showcases the driver view.
+
+There are multiple tabs for better readability some contain info tables.
+
+Here a driver can Create & Delete cars.
+*/
+
 import axios from 'axios'
 import { useState, useEffect } from 'react'
 import CustomNavbar from './CustomNavbar.jsx'
@@ -9,75 +17,78 @@ import Table from 'react-bootstrap/Table'
 import Tabs from 'react-bootstrap/Tabs'
 import Tab from 'react-bootstrap/Tab'
 
+//Adds Car Modal
 function AddCar({ onCarCreated }) {
-  const [show, setShow] = useState(false)
+    const [show, setShow] = useState(false)
 
-  const handleClose = () => setShow(false)
-  const handleShow = () => setShow(true)
+    const handleClose = () => setShow(false)
+    const handleShow = () => setShow(true)
 
-async function createCar(event) {
-    event.preventDefault()
+    //Adds Car
+    async function createCar(event) {
+        event.preventDefault()
 
-    const form = new FormData(event.currentTarget)
-    const car = {
-        licenseNumber: form.get('licenseNumber'),
-        model: form.get('model'),
-        year: Number(form.get('year')),
-        isModified: form.has('isModified'),
+        const form = new FormData(event.currentTarget)
+        const car = {
+            licenseNumber: form.get('licenseNumber'),
+            model: form.get('model'),
+            year: Number(form.get('year')),
+            isModified: form.has('isModified'),
+        }
+
+        try {
+            await axios.post('/api/createCar', car)
+            onCarCreated({...car, carID: data.carID})
+            handleClose()
+        } catch (error) {
+            alert(error.response?.data?.error ?? 'Could not create the car.')
+        }
     }
 
-    try {
-        await axios.post('/api/createCar', car)
-        onCarCreated({...car, carID: data.carID})
-        handleClose()
-    } catch (error) {
-        alert(error.response?.data?.error ?? 'Could not create the car.')
-    }
+    return (
+        <>
+        <Button variant="danger" onClick={handleShow}>
+            Add
+        </Button>
+        <Modal show={show} onHide={handleClose}>
+            <Modal.Header closeButton>
+            <Modal.Title>Car Creation</Modal.Title>
+            </Modal.Header>
+            <Form onSubmit={createCar}>
+                <Modal.Body>
+                    <Form.Group className="mb-3" controlId="carLicenseNumber">
+                        <Form.Label>License plate number</Form.Label>
+                        <Form.Control name="licenseNumber" maxLength={30} required />
+                    </Form.Group>
+
+                    <Form.Group className="mb-3" controlId="carModel">
+                        <Form.Label>Model</Form.Label>
+                        <Form.Control name="model" maxLength={100} required/>
+                    </Form.Group>
+
+                    <Form.Group className="mb-3" controlId="carYear">
+                        <Form.Label>Year</Form.Label>
+                        <Form.Control name="year" type="number" required />
+                    </Form.Group>
+
+                    <Form.Check id="carModified" name="isModified" type="switch" label="Modified car"/>
+                </Modal.Body>
+
+                <Modal.Footer>
+                    <Button type="button" variant="secondary" onClick={handleClose}>
+                        Close
+                    </Button>
+                    <Button type="submit" variant="primary">
+                        Save Car
+                    </Button>
+                </Modal.Footer>
+            </Form>
+        </Modal>
+        </>
+    )
 }
 
-  return (
-    <>
-      <Button variant="danger" onClick={handleShow}>
-        Add
-      </Button>
-      <Modal show={show} onHide={handleClose}>
-        <Modal.Header closeButton>
-          <Modal.Title>Car Creation</Modal.Title>
-        </Modal.Header>
-        <Form onSubmit={createCar}>
-            <Modal.Body>
-                <Form.Group className="mb-3" controlId="carLicenseNumber">
-                    <Form.Label>License plate number</Form.Label>
-                    <Form.Control name="licenseNumber" maxLength={30} required />
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="carModel">
-                    <Form.Label>Model</Form.Label>
-                    <Form.Control name="model" maxLength={100} required/>
-                </Form.Group>
-
-                <Form.Group className="mb-3" controlId="carYear">
-                    <Form.Label>Year</Form.Label>
-                    <Form.Control name="year" type="number" required />
-                </Form.Group>
-
-                <Form.Check id="carModified" name="isModified" type="switch" label="Modified car"/>
-            </Modal.Body>
-
-            <Modal.Footer>
-                <Button type="button" variant="secondary" onClick={handleClose}>
-                    Close
-                </Button>
-                <Button type="submit" variant="primary">
-                    Save Car
-                </Button>
-            </Modal.Footer>
-        </Form>
-      </Modal>
-    </>
-  )
-}
-
+//Showcases driver registrations
 function DriverRegistrations({registrationCount, registrationHistory}) {
     return (
         <>
@@ -110,6 +121,7 @@ function DriverRegistrations({registrationCount, registrationHistory}) {
     )
 }
 
+//Showcases driver stats
 function DriverStats({penaltyFreeRuns, attemptStats}) {
     return (
         <>
@@ -162,7 +174,7 @@ function DriverStats({penaltyFreeRuns, attemptStats}) {
     )
 }
 
-
+//Main View
 function DriverView() {
 
     //Check if user is logged in

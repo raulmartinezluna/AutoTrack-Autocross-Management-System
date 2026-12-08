@@ -1,3 +1,13 @@
+"""
+DocString: app.py
+
+Sets up flask, flask-login, and sqlalchemy (ORM) with database
+
+Ensures that certain API routes can only be made by logged in users.
+
+API calls are organized by what they do. Each has a function header.
+"""
+
 #Libraries
 from flask import Flask, jsonify, request
 
@@ -17,6 +27,7 @@ today = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
 app = Flask(__name__)
 app.secret_key = 'supercool, not needed'
 
+#Configs database
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///autotrack.sqlite3"
 db = SQLAlchemy(app)
 
@@ -34,9 +45,10 @@ login_manager.init_app(app)
 login_manager.login_view = 'login'
 app.secret_key = 'something something here'
 
+#Ensures hashing
 bcrypt = Bcrypt(app)
 
-#When deleting do not use the ORM use the parametrized query as transfering constraints over here is annoying.
+#Car Object
 class User(UserMixin, db.Model):
 
     userID = db.Column(db.Integer, primary_key=True)
@@ -59,7 +71,7 @@ class User(UserMixin, db.Model):
         return str(self.userID)
 
 
-
+#Car Object
 class Car(db.Model):
     carID = db.Column(db.Integer, primary_key=True)
     licenseNumber = db.Column(db.String(30))
@@ -68,6 +80,7 @@ class Car(db.Model):
     isModified = db.Column(db.Boolean, server_default=text("0"))
     userID = db.Column(db.Integer)
 
+#Event Object
 class Event(db.Model):
     eventID = db.Column(db.Integer, primary_key=True)
     cost = db.Column(db.Numeric(10, 2))
@@ -80,6 +93,7 @@ class Event(db.Model):
     endTime = db.Column(db.Time)
     numAttempts = db.Column(db.Integer)
 
+#Registration Object
 class Registration(db.Model):
     registrationID = db.Column(db.Integer, primary_key=True)
     userID = db.Column(db.Integer)
@@ -90,6 +104,7 @@ class Registration(db.Model):
     carClass = db.Column(db.Text)
     checkedIn = db.Column(db.Boolean, server_default=text("0"))
 
+#Run Object
 class Run(db.Model):
     runID = db.Column(db.Integer, primary_key=True)
     runTime = db.Column(db.REAL)
@@ -98,33 +113,40 @@ class Run(db.Model):
     registrationID = db.Column(db.Integer)
     userID = db.Column(db.Integer)
 
+#Penalty Object
 class Penalty(db.Model):
     penaltyID = db.Column(db.Integer, primary_key=True)
     time = db.Column(db.REAL)
     description = db.Column(db.Text)
 
+#ManagedEvents Object
 class ManagesEvent(db.Model):
     userID = db.Column(db.Integer, primary_key=True)
     eventID = db.Column(db.Integer, primary_key=True)
 
+#RunPenalty Object
 class RunPenalty(db.Model):
     runID = db.Column(db.Integer, primary_key=True)
     penaltyID = db.Column(db.Integer, primary_key=True)
 
-
+#App context
 with app.app_context():
     print(inspect(db.engine).get_table_names())
 
+#Load User
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
+#What to do if user is not supposed to be there.
 @login_manager.unauthorized_handler
 def unauthorized():
     return jsonify(error="Not logged in."), 401
 
 
-#Routes
+#API Routes
+
+#Handles Signup aka user creation.
 @app.post("/api/signup")
 def signup():
     data = request.get_json()
@@ -175,7 +197,7 @@ def logout():
     logout_user()
     return "", 204
 
-#Checks whether user is logged in
+#Checks whether user is logged in and returns userInfo.
 @app.get("/api/checkUser")
 @login_required
 def checkUser():
@@ -186,8 +208,7 @@ def checkUser():
 
 #Car Page Related Queries
 
-#Create Car
-
+#Creates Car
 @app.post("/api/createCar")
 @login_required
 def createCar():
@@ -207,6 +228,7 @@ def createCar():
 
     return jsonify(carID=car.carID), 201
 
+#Get user car list
 @app.get("/api/myCars")
 @login_required
 def myCars():
@@ -214,6 +236,7 @@ def myCars():
 
     return jsonify(cars = [{ "carID": car.carID, "licenseNumber": car.licenseNumber, "model": car.model, "year": car.year, "isModified": car.isModified} for car in cars])
 
+#Deletes Cars
 @app.delete("/api/myCars/<int:carID>")
 @login_required
 def deleteCar(carID):
@@ -270,7 +293,7 @@ def deletePenalty(penaltyID):
 @app.post("/api/insertRun")
 @login_required
 def insertRun():
-
+    #Retrieving Data
     data = request.get_json()
 
     args = {
@@ -279,6 +302,8 @@ def insertRun():
         "notes": data.get("notes"),
         "userID": current_user.userID,
     }
+
+
     #Insert Run
     runID = db.session.execute(text("""
         INSERT INTO Run (runTime, notes, runNumber, registrationID, userID)
@@ -297,10 +322,10 @@ def insertRun():
         RETURNING runID;
     """), args).scalar()
 
+    #Penalties Insertion
+
+    #Retreiving data
     penalties = data.get("penalties", [])
-
-
-    print(args)
 
     for penalty in penalties:
         args = {
@@ -333,7 +358,7 @@ def managedEvents():
 
     return jsonify(eventIDs=result)
 
-#ManageEvents Add
+#Adds ManageEvents
 @app.post("/api/managedEvents/<int:eventID>")
 @login_required
 def addManagedEvents(eventID):
@@ -346,7 +371,7 @@ def addManagedEvents(eventID):
 
     return "", 201
 
-#ManageEvents Delete
+#Deletes ManageEvents 
 @app.delete("/api/managedEvents/<int:eventID>")
 @login_required
 def deleteManagedEvents(eventID):
@@ -413,7 +438,7 @@ def pastEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
-#Gets past events
+#Gets future events
 @app.get("/api/getFutureEvents")
 @login_required
 def futureEvents():
@@ -426,7 +451,7 @@ def futureEvents():
 
     return jsonify(events=[dict(row) for row in rows])
 
-#Updates registration
+#Checks in users registration
 @app.patch("/api/checkIn/<int:registrationID>")
 def checkIn(registrationID):
 
@@ -445,6 +470,7 @@ def checkIn(registrationID):
 @login_required
 def generalEventStats(eventID):
     args = {'eventID': eventID}
+    #Retrieves managers for event
     managers = db.session.execute(text("""
         SELECT u.firstName || ' ' || u.lastName AS 'Managers At Event'
         FROM ManagesEvent m
@@ -452,6 +478,7 @@ def generalEventStats(eventID):
         WHERE m.eventID = :eventID;
     """), args).mappings().all()
 
+    #Retrieves pendingApplicants  for event
     pendingApplicants = db.session.execute(text("""
         SELECT u.firstName || ' ' || u.lastName AS 'Applicant', c.year || ' ' || c.model as 'Car', r.carClass 'Class'
         FROM Registration r
@@ -460,6 +487,7 @@ def generalEventStats(eventID):
         WHERE r.eventID = :eventID AND r.registrationStatus = 'Pending';
     """), args).mappings().all()
 
+    #Retrieves checked in drivers  for event
     checkedInDrivers = db.session.execute(text("""
         SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status", (SELECT COUNT(*) FROM Run AS run WHERE run.registrationID = r.registrationID) AS "Run Count", r.registrationID as registrationID
         FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
@@ -468,6 +496,7 @@ def generalEventStats(eventID):
         WHERE r.checkedIn = 1 AND e.eventID = :eventID;
     """), args).mappings().all()
 
+    #Retrieves fastest raw time  for event
     fastestRawTime = db.session.execute(text("""
         SELECT e.title AS "Event Title", u.firstName || ' ' || u.lastName AS "Driver Name", c.model AS "Car Model", ru.runNumber AS "Run Number", ru.runTime AS "Raw Time"
         FROM Run AS ru INNER JOIN Registration AS r ON ru.registrationID = r.registrationID
@@ -483,6 +512,7 @@ def generalEventStats(eventID):
             );
     """), args).mappings().all()
     
+    #Retrieves penalty adjusted leaderboard  for event
     penaltyAdjustLeaderboard = db.session.execute(text("""
         WITH time_cte (userID, carID, scoreTime, rawTime, penaltyTime, runNumber) AS (
             SELECT rg.userID, rg.carID, r.runTime+COALESCE(SUM(p.time), 0), r.runTime, COALESCE(SUM(p.time), 0), r.runNumber
@@ -501,6 +531,7 @@ def generalEventStats(eventID):
         ORDER BY t.scoreTime ASC;
     """), args).mappings().all()
 
+    #Retrieves slow drivers for event
     slowDrivers = db.session.execute(text("""
         WITH run_cte (runID, userID, scoreTime) AS (
         SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0)
@@ -533,6 +564,7 @@ def generalEventStats(eventID):
         
     """), args).mappings().all()
 
+    #Retrieves improved drivers  for event
     improvedDrivers = db.session.execute(text("""
                         WITH run_cte (runID, userID, scoreTime, runNum) AS (
                     SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0), r.runNumber
@@ -560,7 +592,8 @@ def generalEventStats(eventID):
                 FROM improved_cte AS r
                 INNER JOIN User as u ON r.userID = u.userID;
             """), args).mappings().all()
-
+    
+    #Retrieves best worst delta  for event
     bestWorst = db.session.execute(text("""
                 WITH run_cte (runID, userID, scoreTime) AS (
             SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0)
@@ -584,6 +617,7 @@ def generalEventStats(eventID):
         ORDER BY ROUND(-(m.fastest - m.slowest), 3) DESC;
     """), args).mappings().all()
 
+    #Retrieves first and last delta for event
     firstLast = db.session.execute(text("""
                 WITH run_cte (runID, userID, scoreTime, runNum) AS (
             SELECT r.runID, rg.userID, r.runTime + COALESCE(SUM(p.time), 0), r.runNumber
@@ -611,6 +645,7 @@ def generalEventStats(eventID):
 
     args = {'eventID': eventID, 'userID': current_user.userID}
 
+    #Retrieves personal Runs for event
     personalRun = db.session.execute(text("""
 
         WITH DriverRuns AS (
@@ -627,15 +662,13 @@ def generalEventStats(eventID):
 
     args = {'eventID': eventID}
 
+    #Retrieves info on those not checked in  for event
     notCheckedIn = db.session.execute(text("""
         SELECT r.registrationID AS "Registration ID", u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", e.date AS "Date", r.checkedIn AS "Checked-In Status"
         FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
         INNER JOIN Event AS e ON r.eventID = e.eventID
         WHERE r.checkedIn = 0 AND r.registrationStatus='Confirmed' AND e.eventID = :eventID;
     """), args).mappings().all()
-
-
-
 
     return jsonify(
         managers=[dict(row) for row in managers],

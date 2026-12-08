@@ -1,3 +1,7 @@
+/*
+App.js handles routing to different pages.
+*/
+
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Link } from 'react-router'
 import './App.css'
@@ -10,15 +14,15 @@ import ManagerView from './ManagerView.jsx'
 function App() {
   return (
     <BrowserRouter>
-    <Routes>
-      <Route path='/' element={<Login/>}/>
-      <Route path='/login' element={<Login/>}/>
-      <Route path='/signup' element={<Signup/>}/>
-      <Route path='/events' element={<Events/>}/>
-      <Route path='/driver' element={<DriverView/>}/>
-      <Route path='/manager' element={<ManagerView/>}/>
+      <Routes>
+        <Route path='/' element={<Login/>}/>
+        <Route path='/login' element={<Login/>}/>
+        <Route path='/signup' element={<Signup/>}/>
+        <Route path='/events' element={<Events/>}/>
+        <Route path='/driver' element={<DriverView/>}/>
+        <Route path='/manager' element={<ManagerView/>}/>
 
-    </Routes>
+      </Routes>
     </BrowserRouter>
   );
 }

@@ -1,3 +1,15 @@
+/*
+Events.jsx Showcases Events to users
+
+Contains many past event Tab, current tab, future event tab
+
+In past events users can see the list of events and the respective stats
+
+In the current tab users can can see ongoing events and managers can enter driver runs and penalties
+
+In the future tab users can see upcoming events, register for them and manage them if they are managers.
+*/
+
 import { useState, useEffect } from 'react'
 import { createPath, data, Link, useNavigate } from 'react-router'
 import axios from 'axios'
@@ -12,9 +24,11 @@ import Modal from 'react-bootstrap/Modal'
 function RunModal({registrationID, penalties = [], disabled, onRunSaved}) {
   const [show, setShow] = useState(false)
 
+  //Hooks for modal
   const handleClose = () => setShow(false)
   const handleShow = () => setShow(true)
 
+  //Calls to insert runs and penalties
   async function handleSubmit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)

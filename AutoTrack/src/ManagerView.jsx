@@ -1,3 +1,11 @@
+/*
+DriverView.jsx Showcases the manager view.
+
+There are multiple tabs for better readability some contain info tables.
+
+Here a manager can Create & Delete events as well as penalties. Also approve registrations.
+*/
+
 import axios from 'axios'
 import { useState, useEffect } from 'react'
 import CustomNavbar from './CustomNavbar.jsx'
@@ -9,12 +17,14 @@ import Table from 'react-bootstrap/Table'
 import Tabs from 'react-bootstrap/Tabs'
 import Tab from 'react-bootstrap/Tab'
 
+//Handles Penalty Modal
 function PenaltyView() {
     const [show, setShow] = useState(false)
 
     const handleClose = () => setShow(false)
     const handleShow = () => setShow(true)
 
+    //Handles create penalty
     async function createPenalty(event) {
         event.preventDefault()
 
@@ -117,6 +127,7 @@ function PenaltyView() {
     )
 }
 
+//EventView Tab
 function EventView({updateStats}) {
     const [show, setShow] = useState(false)
     const [events, setEvents] = useState([])
@@ -124,6 +135,7 @@ function EventView({updateStats}) {
     const handleClose = () => setShow(false)
     const handleShow = () => setShow(true)
 
+    //Creates Events
     async function createEvent(event) {
         event.preventDefault()
 
@@ -159,16 +171,6 @@ function EventView({updateStats}) {
             console.error(error)
         }
     }
-
-    //Removes the current manager from an event
-    // async function removeManagedEvent(eventID) {
-    //     try {
-    //         await axios.delete(`/api/managedEvents/${eventID}`)
-    //         getManagedEvents()
-    //     } catch (error) {
-    //         alert(error.response?.data?.error ?? 'Could not remove the manager.')
-    //     }
-    // }
 
     //Deletes an event managed by the current user
     async function deleteEvent(eventID) {
@@ -300,7 +302,7 @@ function EventView({updateStats}) {
         </>
     )
 }
-
+//Registrations View Tab
 function RegistrationView({updateStats, refreshStats}) {
     const [registrations, setRegistrations] = useState([])
     const [uncheckedDrivers, setUncheckedDrivers] = useState([])
@@ -392,7 +394,7 @@ function RegistrationView({updateStats, refreshStats}) {
         </>
     )
 }
-
+//Manager Stats Tab
 function ManagerStats({refreshStats}) {
     const [managedEventCount, setManagedEventCount] = useState(0)
     const [registrationCounts, setRegistrationCounts] = useState([])
@@ -452,6 +454,7 @@ function ManagerStats({refreshStats}) {
     )
 }
 
+//Main Manager View
 function ManagerView() {
 
     //Check if user is logged in

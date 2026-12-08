@@ -1,3 +1,9 @@
+/*
+Login.jsx Logs in user
+
+Can also lead to signup page
+*/
+
 import Form from 'react-bootstrap/Form';
 import Button from 'react-bootstrap/Button';
 import { Link, useNavigate } from 'react-router'
@@ -41,14 +47,7 @@ function Login() {
                 <Form.Group className='mb-1'>
                     <Form.Control name='password' type="password" placeholder="Password" />
                 </Form.Group>
-                <Form.Group className='mb-3 d-flex justify-content-between align-items-center gap-2 mt-3'>
-                    <Form.Text id="backHome" muted>
-                        <Link to='/' className='link-danger'>
-                        Go Back Home
-                        </Link>
-                        <br></br> 
-                    </Form.Text>
-                    
+                <Form.Group className='mb-3 d-flex justify-content-end align-items-center gap-2 mt-3'>
                     <Button className='bg-danger' type="submit">Login</Button>
                 </Form.Group>
                 Don't have an account? {' '}
