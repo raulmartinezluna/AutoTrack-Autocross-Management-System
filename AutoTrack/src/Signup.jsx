@@ -1,7 +1,7 @@
 /*
-Login.jsx Logs in user
+Signup.jsx Signs user up
 
-Can also lead to signup page
+Can also lead to login page
 */
 
 import Form from 'react-bootstrap/Form';
@@ -11,6 +11,7 @@ import { Link, useNavigate } from 'react-router';
 import { useState } from 'react'
 import axios from 'axios'
 
+//Main Function
 function Signup() {
 
     const navigate = useNavigate()

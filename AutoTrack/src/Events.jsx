@@ -21,6 +21,7 @@ import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal'
 
+//Run Modal
 function RunModal({registrationID, penalties = [], disabled, onRunSaved}) {
   const [show, setShow] = useState(false)
 
@@ -91,7 +92,7 @@ function RunModal({registrationID, penalties = [], disabled, onRunSaved}) {
   )
 }
 
-
+//Main Events function
 function Events() {
   
   //Check if user is logged in
