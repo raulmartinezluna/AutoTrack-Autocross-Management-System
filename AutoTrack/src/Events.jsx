@@ -9,7 +9,7 @@ import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal'
 
-function RunModal() {
+function RunModal({penalties = []}) {
   const [show, setShow] = useState(false)
 
   const handleClose = () => setShow(false)
@@ -28,17 +28,19 @@ function RunModal() {
             <Modal.Body>
               <Form.Group className="mb-3" controlId="runTime">
                 <Form.Label>Run time (seconds)</Form.Label>
-                <Form.Control
-                  name="runTime"
-                  type="number"
-                  required
-                />
+                <Form.Control name="runTime" type="number" required/>
               </Form.Group>
 
               <Form.Group className="mb-3" controlId="runNotes">
                 <Form.Label>Notes</Form.Label>
                 <Form.Control name="notes" as="textarea" rows={2} required/>
               </Form.Group>
+              {penalties.map(penalty => (
+                <Form.Group key={penalty.penaltyID} controlId={penalty.penaltyID} class >
+                  <Form.Label>{penalty.description} (+{penalty.time}s each)</Form.Label>
+                  <Form.Control name={`penalty-${penalty.penaltyID}`} type="number" min="0" step="1" defaultValue={0} required/>
+                </Form.Group>
+              ))}
             </Modal.Body>
 
           <Modal.Footer>
@@ -158,6 +160,16 @@ function Events() {
           .then(({ data }) => setCars(data.cars))
           .catch(() => alert('Could not load your cars.'))
   }, [user?.isDriver])
+
+  //Load Penalties
+
+  const [penalties, setPenalties] = useState([])
+
+  useEffect(() => {
+    axios.get('/api/penalties')
+      .then(({ data }) => setPenalties(data.penalties))
+      .catch(error => console.error('Could not load penalties', error))
+  }, [])
 
 
   //API Calls for Queries
@@ -351,7 +363,7 @@ function Events() {
                   <p> {row['Run Count']}/{maxTries}</p>
                 </td>
                 <td>
-                  <RunModal disabled={row['Run Count']  >= event.numAttempts}/>
+                  <RunModal penalties={penalties} disabled={row['Run Count']  >= event.numAttempts}/>
                 </td>
               </tr>
             ))}
