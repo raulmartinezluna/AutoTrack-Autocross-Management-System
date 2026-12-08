@@ -7,5 +7,32 @@ Authors: Raul Martinez Luna & Fransisco Arreola
 Checkpoint 2: Can run the Checkpoint2-script.sql file by running test/test.sh in terminal.
 
 Checkpoint 3: 
-Open up a codespace, then ensure the server folder has a python venv, and download the required imports from requirements.txt
-To Run Site: use two terminals, first run "python -m flask --app app run --debug" in server directory. Then run npm run dev in AutoTrack folder.
+TO RUN APPLICATION
+Initially:
+Open up a code space
+
+In one terminal run:
+
+cd server
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m flask --app app run --debug
+
+Split the terminal and in the new terminal run:
+
+cd AutoTrack
+npm install
+npm run dev
+
+Once that initial setup is complete:
+In one terminal run:
+
+cd server
+python -m flask --app app run --debug
+
+Split the terminal and in the new terminal run:
+
+cd AutoTrack
+npm run dev
+
