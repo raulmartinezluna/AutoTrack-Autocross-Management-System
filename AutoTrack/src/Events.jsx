@@ -228,7 +228,7 @@ function Events() {
     }
 
     if (rows.length === 0) {
-      return <p>{title}: No results</p>
+      return
     }
 
     const columns = Object.keys(rows[0])
@@ -254,6 +254,61 @@ function Events() {
                 <td>
                   <Button onClick={() => checkInDriver(row.registrationID, row.eventID)}>
                     Check In
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    )
+  }
+
+  //Runs Table
+  function RunsTable({ title, rows, event}) {
+    const maxTries = event.numAttempts
+
+    if (!Array.isArray(rows)) {
+    return <p>{title}: Data unavailable</p>
+    }
+
+    if (rows.length === 0) {
+      return
+    }
+
+    const column = rows['checkedIn']
+
+    if (column) {
+      return
+    }
+
+    const columns = Object.keys(rows[0]).filter(column => column !== 'Run Count')
+
+    return (
+      <div className="table-responsive">
+        <Table className="table table-striped">
+          <caption className="caption-top fw-semibold">{title}</caption>
+          <thead>
+            <tr>
+              {columns.map(column => (
+                <th key={column} scope="col">{column}</th>
+              ))}
+              <th>Run Count</th>
+              <th>Check In</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                {columns.map(column => (
+                  <td key={column}>{row[column] ?? '—'}</td>
+                ))}
+                <td>
+                  <p> {row['Run Count']}/{maxTries}</p>
+                </td>
+                <td>
+                  <Button disabled={row['Run Count'] >= event.numAttempts}>
+                    Insert Run
                   </Button>
                 </td>
               </tr>
@@ -351,10 +406,10 @@ function Events() {
                       <p>End Time: {event.endTime}</p>
                       <p>Max Attempts: {event.numAttempts}</p>
                     </div>
-                    {user.isDriver && (
+                    {user?.isManager && managedEventIDs?.includes(event.eventID) && (
                       <div>
-                          <CheckInTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'], registrationID: row['Registration ID'], eventID: event.eventID }))} />
-                        <h1>Runs</h1>
+                        <CheckInTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'], registrationID: row['Registration ID'], eventID: event.eventID }))} />
+                        <RunsTable title="Insert Runs" event={event} rows={(statsByEvent[event.eventID]?.checkedInDrivers ?? []).map(row => ({'Driver Name': row['Driver Name'], 'Run Count': row['Run Count'],}))}/>
                       </div>
                     )}
                   </Accordion.Body>

@@ -7,7 +7,10 @@ from flask_login import LoginManager, UserMixin, current_user, login_user, login
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
 
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+today = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
 
 #App & DB Initation
 app = Flask(__name__)
@@ -353,9 +356,9 @@ def pastEvents():
     rows = db.session.execute(text("""
         SELECT *
         FROM Event
-        WHERE DATE('NOW') > date
+        WHERE :today > date
         ORDER BY DATE DESC;
-    """)).mappings().all()
+    """), {"today": today}).mappings().all()
 
     return jsonify(events=[dict(row) for row in rows])
 
@@ -366,9 +369,9 @@ def futureEvents():
     rows = db.session.execute(text("""
         SELECT *
         FROM Event
-        WHERE DATE('NOW') <= date
+        WHERE :today <= date
         ORDER BY date;
-    """)).mappings().all()
+    """), {"today": today}).mappings().all()
 
     return jsonify(events=[dict(row) for row in rows])
 
@@ -407,7 +410,7 @@ def generalEventStats(eventID):
     """), args).mappings().all()
 
     checkedInDrivers = db.session.execute(text("""
-        SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status"
+        SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status", (SELECT COUNT(*) FROM Run AS run WHERE run.registrationID = r.registrationID) AS "Run Count"
         FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
         INNER JOIN Event AS e ON r.eventID = e.eventID
         INNER JOIN Car AS c ON r.carID = c.carID
