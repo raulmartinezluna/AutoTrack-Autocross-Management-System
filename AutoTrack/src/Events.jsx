@@ -9,22 +9,39 @@ import Table from 'react-bootstrap/Table'
 import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal'
 
-function RunModal({penalties = []}) {
+function RunModal({registrationID, penalties = [], disabled, onRunSaved}) {
   const [show, setShow] = useState(false)
 
   const handleClose = () => setShow(false)
   const handleShow = () => setShow(true)
 
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+
+    try {
+      await axios.post('api/insertRun', {
+        registrationID,
+        runTime: Number(form.get('runTime')),
+        notes: form.get('notes')
+        //penalties: selectedPenalties
+      })
+    } catch(error) {
+      alert('Could not Save Runs.')
+    }
+    onRunSaved()
+  }
+
   return (
     <>
-      <Button variant="danger" onClick={handleShow}>
+      <Button disabled={disabled} variant="danger" onClick={handleShow}>
         Add Run
       </Button>
       <Modal show={show} onHide={handleClose}>
         <Modal.Header closeButton>
           <Modal.Title>Add Run</Modal.Title>
         </Modal.Header>
-        <Form onSubmit=''>
+        <Form onSubmit={handleSubmit}>
             <Modal.Body>
               <Form.Group className="mb-3" controlId="runTime">
                 <Form.Label>Run time (seconds)</Form.Label>
@@ -36,7 +53,7 @@ function RunModal({penalties = []}) {
                 <Form.Control name="notes" as="textarea" rows={2} required/>
               </Form.Group>
               {penalties.map(penalty => (
-                <Form.Group key={penalty.penaltyID} controlId={penalty.penaltyID} class >
+                <Form.Group key={penalty.penaltyID} controlId={penalty.penaltyID} >
                   <Form.Label>{penalty.description} (+{penalty.time}s each)</Form.Label>
                   <Form.Control name={`penalty-${penalty.penaltyID}`} type="number" min="0" step="1" defaultValue={0} required/>
                 </Form.Group>
@@ -273,7 +290,7 @@ function Events() {
     await axios.patch(`/api/checkIn/${registrationID}`)
     loadEventStats(eventID)
   } catch (error) {
-    alert(error.response?.data?.error ?? 'Could not Check In.')
+    alert('Could not Check In.')
   }
 }
 
@@ -350,7 +367,7 @@ function Events() {
                 <th key={column} scope="col">{column}</th>
               ))}
               <th>Run Count</th>
-              <th>Check In</th>
+              <th>Add</th>
             </tr>
           </thead>
           <tbody>
@@ -363,7 +380,7 @@ function Events() {
                   <p> {row['Run Count']}/{maxTries}</p>
                 </td>
                 <td>
-                  <RunModal penalties={penalties} disabled={row['Run Count']  >= event.numAttempts}/>
+                  <RunModal onRunSaved={() => loadEventStats(event.eventID)} registrationID={row.registrationID} penalties={penalties} disabled={row['Run Count']  >= event.numAttempts}/>
                 </td>
               </tr>
             ))}
@@ -463,7 +480,7 @@ function Events() {
                     {user?.isManager && managedEventIDs?.includes(event.eventID) && (
                       <div>
                         <CheckInTable title="Not Checked In Drivers" rows={(statsByEvent[event.eventID]?.notCheckedIn ?? []).map(row => ({'Driver Name': row['Driver Name'], registrationID: row['Registration ID'], eventID: event.eventID }))} />
-                        <RunsTable title="Insert Runs" event={event} rows={(statsByEvent[event.eventID]?.checkedInDrivers ?? []).map(row => ({'Driver Name': row['Driver Name'], 'Run Count': row['Run Count'],}))}/>
+                        <RunsTable title="Insert Runs" event={event} rows={(statsByEvent[event.eventID]?.checkedInDrivers ?? []).map(row => ({'Driver Name': row['Driver Name'], registrationID: row.registrationID, 'Run Count': row['Run Count'],}))}/>
                       </div>
                     )}
                   </Accordion.Body>

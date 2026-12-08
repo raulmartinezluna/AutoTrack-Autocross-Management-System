@@ -228,6 +228,7 @@ def deleteCar(carID):
     db.session.commit()
     return "", 204
 
+
 #Manager Page Related Queries
 
 #Create Penalty
@@ -268,6 +269,42 @@ def deletePenalty(penaltyID):
 
 
 #Events Page Related Queries
+
+#Insert Runs & Penalties
+@app.post("/api/insertRun")
+@login_required
+def insertRun():
+
+    data = request.get_json()
+
+    args = {
+        "registrationID": data["registrationID"],
+        "runTime": data["runTime"],
+        "notes": data.get("notes"),
+        "userID": current_user.userID,
+    }
+    #Insert Run
+    db.session.execute(text("""
+        INSERT INTO Run (runTime, notes, runNumber, registrationID, userID)
+        SELECT :runTime, :notes, (SELECT COALESCE(MAX(runNumber), 0) + 1 FROM Run WHERE registrationID = :registrationID), :registrationID, :userID
+        Where (
+            SELECT COUNT(*) 
+            FROM Run AS r
+            WHERE r.registrationID = :registrationID
+        ) <= (
+            SELECT e.numAttempts
+            FROM Event as e
+            INNER JOIN registration r ON e.eventID = r.eventID
+            WHERE r.registrationID = :registrationID
+            LIMIT 1
+        );
+    """), args)
+    
+    db.session.commit()
+
+    return "", 201
+
+
 
 #Check Events for ManageEvents
 @app.get("/api/managedEvents")
@@ -411,7 +448,7 @@ def generalEventStats(eventID):
     """), args).mappings().all()
 
     checkedInDrivers = db.session.execute(text("""
-        SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status", (SELECT COUNT(*) FROM Run AS run WHERE run.registrationID = r.registrationID) AS "Run Count"
+        SELECT u.firstName || ' ' || u.lastName AS "Driver Name", e.title AS "Event Title", c.model AS "Car Model", r.carClass AS "Car Class", r.checkedIn AS "Checked-In Status", (SELECT COUNT(*) FROM Run AS run WHERE run.registrationID = r.registrationID) AS "Run Count", r.registrationID as registrationID
         FROM Registration AS r INNER JOIN User AS u ON r.userID = u.userID
         INNER JOIN Event AS e ON r.eventID = e.eventID
         INNER JOIN Car AS c ON r.carID = c.carID
