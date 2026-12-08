@@ -153,6 +153,7 @@ def signup():
 
     return ''
 
+#Handles login
 @app.post("/api/login")
 def login():
     data = request.get_json()
@@ -167,6 +168,7 @@ def login():
     login_user(user)
     return jsonify(message='Logged in'), 204
 
+#Handles Logout
 @app.post('/api/logout')
 @login_required
 def logout():
@@ -278,7 +280,7 @@ def insertRun():
         "userID": current_user.userID,
     }
     #Insert Run
-    db.session.execute(text("""
+    runID = db.session.execute(text("""
         INSERT INTO Run (runTime, notes, runNumber, registrationID, userID)
         SELECT :runTime, :notes, (SELECT COALESCE(MAX(runNumber), 0) + 1 FROM Run WHERE registrationID = :registrationID), :registrationID, :userID
         Where (
@@ -291,8 +293,25 @@ def insertRun():
             INNER JOIN registration r ON e.eventID = r.eventID
             WHERE r.registrationID = :registrationID
             LIMIT 1
-        );
-    """), args)
+        )
+        RETURNING runID;
+    """), args).scalar()
+
+    penalties = data.get("penalties", [])
+
+
+    print(args)
+
+    for penalty in penalties:
+        args = {
+            "runID": runID,
+            "penaltyID": penalty['penaltyID']
+        }
+        for _ in range(penalty['count']):
+            db.session.execute(text("""
+                INSERT INTO RunPenalty (runID, penaltyID)
+                VALUES (:runID, :penaltyID);
+            """), args)
     
     db.session.commit()
 

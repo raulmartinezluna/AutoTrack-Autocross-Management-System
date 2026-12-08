@@ -85,7 +85,6 @@ CREATE TABLE ManagesEvent (
 CREATE TABLE RunPenalty (
    runID INTEGER NOT NULL,
    penaltyID INTEGER NOT NULL,
-   Primary Key (runID, penaltyID),
    FOREIGN KEY (runID) REFERENCES Run(runID)
        ON UPDATE CASCADE ON DELETE CASCADE,
    FOREIGN KEY (penaltyID) REFERENCES Penalty(penaltyID)

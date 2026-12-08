@@ -19,12 +19,15 @@ function RunModal({registrationID, penalties = [], disabled, onRunSaved}) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
 
+    //Maps Penalties and then gets rid of penalties with a count of 0 or less.
+    const selectedPenalties = penalties.map(({ penaltyID }) => ({penaltyID, count: Number(form.get(`penalty-${penaltyID}`)), })).filter(({ count }) => count > 0)
+
     try {
       await axios.post('api/insertRun', {
         registrationID,
         runTime: Number(form.get('runTime')),
-        notes: form.get('notes')
-        //penalties: selectedPenalties
+        notes: form.get('notes'),
+        penalties: selectedPenalties
       })
     } catch(error) {
       alert('Could not Save Runs.')
