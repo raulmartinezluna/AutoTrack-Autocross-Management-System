@@ -6,6 +6,8 @@ import Button from 'react-bootstrap/Button'
 import Modal from 'react-bootstrap/Modal'
 import Form from 'react-bootstrap/Form'
 import Table from 'react-bootstrap/Table'
+import Tabs from 'react-bootstrap/Tabs'
+import Tab from 'react-bootstrap/Tab'
 
 function AddCar({ onCarCreated }) {
   const [show, setShow] = useState(false)
@@ -76,12 +78,119 @@ async function createCar(event) {
   )
 }
 
+function DriverRegistrations({registrationCount, registrationHistory}) {
+    return (
+        <>
+            <div className="d-flex justify-content-between align-items-center px-5 mb-3">
+                <h2>Registration History</h2>
+                <h5>Total Registrations: {registrationCount}</h5>
+            </div>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {registrationHistory.map((event, index) => (
+                        <tr key={index}>
+                            <td>{event.eventTitle}</td>
+                            <td>{event.date}</td>
+                            <td>{event.location}</td>
+                            <td>{event.registrationStatus}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+        </>
+    )
+}
+
+function DriverStats({penaltyFreeRuns, attemptStats}) {
+    return (
+        <>
+            <h2 className="mt-3">Run Attempt Statistics</h2>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Runs Used</th>
+                        <th scope="col">Max Attempts</th>
+                        <th scope="col">Attempt Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {attemptStats.map((event, index) => (
+                        <tr key={index}>
+                            <td>{event.eventTitle}</td>
+                            <td>{event.runsUsed}</td>
+                            <td>{event.maxAttempts}</td>
+                            <td>{event.attemptStatus}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+
+            <h2 className="mt-3">Penalty-Free Driver Statistics</h2>
+
+            <Table responsive>
+                <thead>
+                    <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Total Runs Completed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {penaltyFreeRuns.map((event, index) => (
+                        <tr key={index}>
+                            <td>{event.eventTitle}</td>
+                            <td>{event.totalRunsCompleted}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </Table>
+
+            {penaltyFreeRuns.length === 0 && (
+                <p>No qualifying penalty-free driver records.</p>
+            )}
+        </>
+    )
+}
+
 
 function DriverView() {
 
     //Check if user is logged in
     const navigate = useNavigate()
     const [user, setUser] = useState(null)
+
+    //Driver statistics
+    const [registrationCount, setRegistrationCount] = useState(0)
+    const [registrationHistory, setRegistrationHistory] = useState([])
+    const [penaltyFreeRuns, setPenaltyFreeRuns] = useState([])
+    const [attemptStats, setAttemptStats] = useState([])
+
+    //Gets statistics for the current driver
+    async function getDriverStats() {
+        try {
+            const {data} = await axios.get('/api/getDriverStats')
+            setRegistrationCount(data.registrationCount)
+            setRegistrationHistory(data.registrationHistory)
+            setPenaltyFreeRuns(data.penaltyFreeRuns)
+            setAttemptStats(data.attemptStats)
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    useEffect(() => {
+        getDriverStats()
+    }, [])
 
     useEffect(() => {
         axios.get('/api/checkUser')
@@ -125,36 +234,58 @@ function DriverView() {
             <CustomNavbar user={user}></CustomNavbar>
             <h1>Driver View</h1>
             
-            <h2 className="mt-3">Your Cars</h2>
+            <Tabs defaultActiveKey="cars" className="mb-3" fill>
+
+                <Tab eventKey="cars" title="My Cars">
+
+                    <div className="d-flex justify-content-between align-items-center px-5 mb-3">
+                        <h2>Your Cars</h2>
+                        <AddCar onCarCreated={newCar => setCars(previous => [...previous, newCar])} />
+                    </div>
             <Table responsive>
-                <thead>
-                    <tr>
-                        <th scope="col">Year</th>
-                        <th scope="col">Model</th>
-                        <th scope="col">License Plate</th>
-                        <th scope="col">Modified</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {cars.map(car => (
-                        <tr key={car.carID}>
-                            <td>{car.year}</td>
-                            <td>{car.model}</td>
-                            <td>{car.licenseNumber}</td>
-                            <td>{car.isModified ? 'Yes' : 'No'}</td>
-                            <td>
-                                <Button type="button" variant="outline-danger" size="sm" onClick={() => deleteCar(car.carID)}>
-                                    Delete
-                                </Button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </Table>
-            <div className='w-100 d-flex justify-content-end px-5'>
-                <AddCar onCarCreated={newCar => setCars(previous => [...previous, newCar])} />
-            </div>
+                        <thead>
+                            <tr>
+                                <th scope="col">Year</th>
+                                <th scope="col">Model</th>
+                                <th scope="col">License Plate</th>
+                                <th scope="col">Modified</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {cars.map(car => (
+                                <tr key={car.carID}>
+                                    <td>{car.year}</td>
+                                    <td>{car.model}</td>
+                                    <td>{car.licenseNumber}</td>
+                                    <td>{car.isModified ? 'Yes' : 'No'}</td>
+                                    <td>
+                                        <Button type="button" variant="outline-danger" size="sm" onClick={() => deleteCar(car.carID)}>
+                                            Delete
+                                        </Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </Table>
+
+                </Tab>
+
+                <Tab eventKey="registrations" title="Registrations">
+                    <DriverRegistrations
+                        registrationCount={registrationCount}
+                        registrationHistory={registrationHistory}
+                    />
+                </Tab>
+
+                <Tab eventKey="statistics" title="Statistics">
+                    <DriverStats
+                        penaltyFreeRuns={penaltyFreeRuns}
+                        attemptStats={attemptStats}
+                    />
+                </Tab>
+
+            </Tabs>
             
         </main>
     )

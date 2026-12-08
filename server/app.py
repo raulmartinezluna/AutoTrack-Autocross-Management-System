@@ -7,8 +7,9 @@ from flask_login import LoginManager, UserMixin, current_user, login_user, login
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
 
-from datetime import datetime
+from datetime import datetime, date
 from zoneinfo import ZoneInfo
+
 
 today = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
 
