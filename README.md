@@ -7,7 +7,9 @@ Authors: Raul Martinez Luna & Fransisco Arreola
 Checkpoint 2: Can run the Checkpoint2-script.sql file by running test/test.sh in terminal.
 
 Checkpoint 3: 
+
 TO RUN APPLICATION
+
 Initially:
 Open up a code space
 
@@ -26,6 +28,7 @@ npm install
 npm run dev
 
 Once that initial setup is complete:
+
 In one terminal run:
 
 cd server
