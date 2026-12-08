@@ -235,6 +235,15 @@ function Events() {
     return now < start
   }
 
+  //Past Event but without in progress.
+  function isEventEarlier(event) {
+    const now = new Date()
+    const start = new Date(`${event.date}T${event.startTime}`)
+    const end = new Date(`${event.date}T${event.endTime}`)
+
+    return now > end
+  }
+
   //Event loader given eventID gets all stats of past Event
   const [statsByEvent, setStatsByEvent] = useState({});
   
@@ -413,7 +422,7 @@ function Events() {
         {activeTab === 'link-1' && (
           <div>
             <Accordion className='mt-3' onSelect={loadEventStats}>
-              {pastEvents.map(event => (
+              {pastEvents.filter(isEventEarlier).map(event => (
                 <Accordion.Item key={event.eventID} eventKey={String(event.eventID)}>
                   <Accordion.Header>
                     <span className='w-100 text-center'>{event.title} {event.date}</span>

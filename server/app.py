@@ -407,7 +407,7 @@ def pastEvents():
     rows = db.session.execute(text("""
         SELECT *
         FROM Event
-        WHERE :today > date
+        WHERE :today >= date
         ORDER BY DATE DESC;
     """), {"today": today}).mappings().all()
 
@@ -485,7 +485,7 @@ def generalEventStats(eventID):
     
     penaltyAdjustLeaderboard = db.session.execute(text("""
         WITH time_cte (userID, carID, scoreTime, rawTime, penaltyTime, runNumber) AS (
-            SELECT r.userID, rg.carID, r.runTime+COALESCE(SUM(p.time), 0), r.runTime, COALESCE(SUM(p.time), 0), r.runNumber
+            SELECT rg.userID, rg.carID, r.runTime+COALESCE(SUM(p.time), 0), r.runTime, COALESCE(SUM(p.time), 0), r.runNumber
             FROM Registration rg
             INNER JOIN Run r ON rg.registrationID = r.registrationID
             LEFT JOIN RunPenalty rp ON r.runID = rp.runID
