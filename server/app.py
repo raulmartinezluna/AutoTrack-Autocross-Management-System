@@ -601,7 +601,7 @@ def generalEventStats(eventID):
             FROM user_avg_cte AS a
         )
 
-        Select DISTINCT u.firstName || ' ' || u.lastName AS 'Faster Then Avg'
+        Select DISTINCT u.firstName || ' ' || u.lastName AS 'Slower Then Avg'
         FROM run_cte AS a
         INNER JOIN User as u ON a.userID = u.userID
         WHERE a.scoreTime > (
