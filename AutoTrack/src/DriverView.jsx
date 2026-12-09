@@ -37,7 +37,7 @@ function AddCar({ onCarCreated }) {
         }
 
         try {
-            await axios.post('/api/createCar', car)
+            const {data} = await axios.post('/api/createCar', car)
             onCarCreated({...car, carID: data.carID})
             handleClose()
         } catch (error) {

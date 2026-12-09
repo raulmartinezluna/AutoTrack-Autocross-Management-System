@@ -13,6 +13,7 @@ from flask import Flask, jsonify, request
 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text, event
+from sqlalchemy.exc import SQLAlchemyError
 from flask_login import LoginManager, UserMixin, current_user, login_user, login_required, logout_user
 from flask_jwt_extended import JWTManager
 from flask_bcrypt import Bcrypt
@@ -168,8 +169,12 @@ def signup():
     )
 
     user.set_password(data['password'])
-    db.session.add(user)
-    db.session.commit()
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not create user"), 500
 
     login_user(user)
 
@@ -223,8 +228,12 @@ def createCar():
         userID=current_user.userID,
     )
 
-    db.session.add(car)
-    db.session.commit()
+    try:
+        db.session.add(car)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not create car"), 500
 
     return jsonify(carID=car.carID), 201
 
@@ -240,11 +249,16 @@ def myCars():
 @app.delete("/api/myCars/<int:carID>")
 @login_required
 def deleteCar(carID):
-    db.session.execute(text("""
-        DELETE FROM Car
-        WHERE carID = :carID
-    """), {"carID": carID})
-    db.session.commit()
+    try:
+        db.session.execute(text("""
+            DELETE FROM Car
+            WHERE carID = :carID
+        """), {"carID": carID})
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not delete car"), 500
+    
     return "", 204
 
 
@@ -262,8 +276,12 @@ def createPenalty():
         description=data["description"].strip()
     )
 
-    db.session.add(penalty)
-    db.session.commit()
+    try:
+        db.session.add(penalty)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not create penalty"), 500
 
     return jsonify(penaltyID=penalty.penaltyID), 201
 
@@ -279,11 +297,16 @@ def listPenaltis():
 @app.delete("/api/penalties/<int:penaltyID>")
 @login_required
 def deletePenalty(penaltyID):
-    db.session.execute(text("""
-        DELETE FROM Penalty
-        WHERE penaltyID = :penaltyID;
-    """), {"penaltyID": penaltyID})
-    db.session.commit()
+    try:
+        db.session.execute(text("""
+            DELETE FROM Penalty
+            WHERE penaltyID = :penaltyID;
+        """), {"penaltyID": penaltyID})
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not delete car"), 500
+
     return "", 204
 
 
@@ -303,42 +326,45 @@ def insertRun():
         "userID": current_user.userID,
     }
 
+    try:
+        #Insert Run
+        runID = db.session.execute(text("""
+            INSERT INTO Run (runTime, notes, runNumber, registrationID, userID)
+            SELECT :runTime, :notes, (SELECT COALESCE(MAX(runNumber), 0) + 1 FROM Run WHERE registrationID = :registrationID), :registrationID, :userID
+            Where (
+                SELECT COUNT(*) 
+                FROM Run AS r
+                WHERE r.registrationID = :registrationID
+            ) <= (
+                SELECT e.numAttempts
+                FROM Event as e
+                INNER JOIN registration r ON e.eventID = r.eventID
+                WHERE r.registrationID = :registrationID
+                LIMIT 1
+            )
+            RETURNING runID;
+        """), args).scalar()
 
-    #Insert Run
-    runID = db.session.execute(text("""
-        INSERT INTO Run (runTime, notes, runNumber, registrationID, userID)
-        SELECT :runTime, :notes, (SELECT COALESCE(MAX(runNumber), 0) + 1 FROM Run WHERE registrationID = :registrationID), :registrationID, :userID
-        Where (
-            SELECT COUNT(*) 
-            FROM Run AS r
-            WHERE r.registrationID = :registrationID
-        ) <= (
-            SELECT e.numAttempts
-            FROM Event as e
-            INNER JOIN registration r ON e.eventID = r.eventID
-            WHERE r.registrationID = :registrationID
-            LIMIT 1
-        )
-        RETURNING runID;
-    """), args).scalar()
+        #Penalties Insertion
 
-    #Penalties Insertion
+        #Retreiving data
+        penalties = data.get("penalties", [])
 
-    #Retreiving data
-    penalties = data.get("penalties", [])
-
-    for penalty in penalties:
-        args = {
-            "runID": runID,
-            "penaltyID": penalty['penaltyID']
-        }
-        for _ in range(penalty['count']):
-            db.session.execute(text("""
-                INSERT INTO RunPenalty (runID, penaltyID)
-                VALUES (:runID, :penaltyID);
-            """), args)
-    
-    db.session.commit()
+        for penalty in penalties:
+            args = {
+                "runID": runID,
+                "penaltyID": penalty['penaltyID']
+            }
+            for _ in range(penalty['count']):
+                db.session.execute(text("""
+                    INSERT INTO RunPenalty (runID, penaltyID)
+                    VALUES (:runID, :penaltyID);
+                """), args)
+        
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not register for event"), 500
 
     return "", 201
 
@@ -362,12 +388,16 @@ def managedEvents():
 @app.post("/api/managedEvents/<int:eventID>")
 @login_required
 def addManagedEvents(eventID):
-    db.session.execute(text("""
-        INSERT INTO ManagesEvent (userID, eventID)
-        VALUES (:userID, :eventID);
-    """), {"userID": current_user.userID, "eventID": eventID})
-    
-    db.session.commit()
+    try:
+        db.session.execute(text("""
+            INSERT INTO ManagesEvent (userID, eventID)
+            VALUES (:userID, :eventID);
+        """), {"userID": current_user.userID, "eventID": eventID})
+        
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not add ManagedEvent"), 500
 
     return "", 201
 
@@ -375,12 +405,16 @@ def addManagedEvents(eventID):
 @app.delete("/api/managedEvents/<int:eventID>")
 @login_required
 def deleteManagedEvents(eventID):
-    db.session.execute(text("""
-        DELETE FROM ManagesEvent
-        WHERE userID = :userID AND eventID = :eventID;
-    """), {"userID": current_user.userID, "eventID": eventID})
-    
-    db.session.commit()
+    try:
+        db.session.execute(text("""
+            DELETE FROM ManagesEvent
+            WHERE userID = :userID AND eventID = :eventID;
+        """), {"userID": current_user.userID, "eventID": eventID})
+        
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not delete ManagedEvent"), 500
 
     return "", 201
 
@@ -396,33 +430,42 @@ def registeredEvents():
 
     return jsonify(eventIDs=eventIDs)
 
-#Register Event
+#Register For Event
 @app.post("/api/registerEvents/<int:eventID>")
 @login_required
 def registerEvent(eventID):
-    result = db.session.execute(text("""
-        INSERT INTO Registration (userID, eventID, carID, registrationStatus, registrationDate, carClass, checkedIn)
-        VALUES (:userID, :eventID, :carID, 'Pending', CURRENT_DATE, :carClass, 0);
-    """), {
-        "userID": current_user.userID,
-        "eventID": eventID,
-        "carID": request.get_json().get("carID"),
-        "carClass": request.get_json().get("carClass").strip()
-    })
+    try:
+        result = db.session.execute(text("""
+            INSERT INTO Registration (userID, eventID, carID, registrationStatus, registrationDate, carClass, checkedIn)
+            VALUES (:userID, :eventID, :carID, 'Pending', CURRENT_DATE, :carClass, 0);
+        """), {
+            "userID": current_user.userID,
+            "eventID": eventID,
+            "carID": request.get_json().get("carID"),
+            "carClass": request.get_json().get("carClass").strip()
+        })
 
-    db.session.commit()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not register for event"), 500
+
     return "", 201
 
 #Delete Registration
 @app.delete("/api/registerEvents/<int:eventID>")
 @login_required
 def unregisterEvent(eventID):
-    db.session.execute(text("""
-        DELETE FROM Registration
-        WHERE userID = :userID AND eventID = :eventID
-    """), {"userID": current_user.userID, "eventID": eventID})
+    try:
+        db.session.execute(text("""
+            DELETE FROM Registration
+            WHERE userID = :userID AND eventID = :eventID
+        """), {"userID": current_user.userID, "eventID": eventID})
 
-    db.session.commit()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not delete car"), 500
     return "", 204
 
 #Gets past events
@@ -454,14 +497,18 @@ def futureEvents():
 #Checks in users registration
 @app.patch("/api/checkIn/<int:registrationID>")
 def checkIn(registrationID):
+    try:
+        db.session.execute(text("""
+            UPDATE Registration
+            SET checkedIn = 1
+            WHERE registrationID = :registrationID;
+        """), {'registrationID': registrationID})
 
-    db.session.execute(text("""
-        UPDATE Registration
-        SET checkedIn = 1
-        WHERE registrationID = :registrationID;
-    """), {'registrationID': registrationID})
-
-    db.session.commit()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not delete car"), 500
+    
     return "", 204
 
 
@@ -779,37 +826,41 @@ def createEvent():
         return jsonify(error="User is not a manager"), 403
 
     data = request.get_json()
+    try:
+        #Inserts the new event into the database
+        newEvent = db.session.execute(text("""
+            INSERT INTO Event (cost, title, course, location, difficulty, date, startTime, endTime, numAttempts)
+            VALUES (:cost, :title, :course, :location, :difficulty, :date, :startTime, :endTime, :numAttempts)
+        """), {
+            "cost": data["cost"],
+            "title": data["title"],
+            "course": data["course"],
+            "location": data["location"],
+            "difficulty": data["difficulty"],
+            "date": data["date"],
+            "startTime": data.get("startTime"),
+            "endTime": data.get("endTime"),
+            "numAttempts": data["numAttempts"]
+        })
 
-    #Inserts the new event into the database
-    newEvent = db.session.execute(text("""
-        INSERT INTO Event (cost, title, course, location, difficulty, date, startTime, endTime, numAttempts)
-        VALUES (:cost, :title, :course, :location, :difficulty, :date, :startTime, :endTime, :numAttempts)
-    """), {
-        "cost": data["cost"],
-        "title": data["title"],
-        "course": data["course"],
-        "location": data["location"],
-        "difficulty": data["difficulty"],
-        "date": data["date"],
-        "startTime": data.get("startTime"),
-        "endTime": data.get("endTime"),
-        "numAttempts": data["numAttempts"]
-    })
 
-    #Gets ID of the new event
-    eventID = newEvent.lastrowid
+        #Gets ID of the new event
+        eventID = newEvent.lastrowid
 
-    #Assigns the manager to the event
-    db.session.execute(text("""
-        INSERT INTO ManagesEvent (userID, eventID)
-        VALUES (:userID, :eventID)
-    """), {
-        "userID": current_user.userID,
-        "eventID": eventID
-    })
+        #Assigns the manager to the event
+        db.session.execute(text("""
+            INSERT INTO ManagesEvent (userID, eventID)
+            VALUES (:userID, :eventID)
+        """), {
+            "userID": current_user.userID,
+            "eventID": eventID
+        })
 
-    #Saves changes to the database
-    db.session.commit()
+        #Saves changes to the database
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(error="could not register for event"), 500
 
     return jsonify(message="Event created successfully"), 201
 
@@ -843,29 +894,28 @@ def deleteEvent(eventID):
     #Checks if the user is a manager
     if not current_user.isManager:
         return jsonify(error="User is not a manager"), 403
+    try:
 
-    #Deletes the event if the current user manages it
-    result = db.session.execute(text("""
-        DELETE FROM Event
-        WHERE eventID = :eventID
-        AND EXISTS (
-            SELECT 1
-            FROM ManagesEvent
+        #Deletes the event if the current user manages it
+        result = db.session.execute(text("""
+            DELETE FROM Event
             WHERE eventID = :eventID
-            AND userID = :userID
-        );
-    """), {
-        "eventID": eventID,
-        "userID": current_user.userID
-    })
+            AND EXISTS (
+                SELECT 1
+                FROM ManagesEvent
+                WHERE eventID = :eventID
+                AND userID = :userID
+            );
+        """), {
+            "eventID": eventID,
+            "userID": current_user.userID
+        })
 
-    #Checks if the event was deleted
-    if result.rowcount == 0:
+        #Saves changes to the database
+        db.session.commit()
+    except SQLAlchemyError:
         db.session.rollback()
-        return jsonify(error="You do not manage this event or it does not exist"), 404
-
-    #Saves changes to the database
-    db.session.commit()
+        return jsonify(error="could not delete event"), 500
 
     return "", 204
 
@@ -902,27 +952,26 @@ def approveRegistration(registrationID):
         return jsonify(error="User is not a manager"), 403
 
     #Updates the registration status to Confirmed
-    result = db.session.execute(text("""
-        UPDATE Registration
-        SET registrationStatus = 'Confirmed'
-        WHERE registrationID = :registrationID AND registrationStatus = 'Pending'
-        AND EXISTS (
-            SELECT 1
-            FROM ManagesEvent AS m 
-            WHERE m.eventID = Registration.eventID AND m.userID = :userID
-        );
-    """), {
-        "registrationID": registrationID,
-        "userID": current_user.userID
-    })
+    try:
+        result = db.session.execute(text("""
+            UPDATE Registration
+            SET registrationStatus = 'Confirmed'
+            WHERE registrationID = :registrationID AND registrationStatus = 'Pending'
+            AND EXISTS (
+                SELECT 1
+                FROM ManagesEvent AS m 
+                WHERE m.eventID = Registration.eventID AND m.userID = :userID
+            );
+        """), {
+            "registrationID": registrationID,
+            "userID": current_user.userID
+        })
 
-    #Checks if the registration was updated
-    if result.rowcount == 0:
+        #Saves changes to the database
+        db.session.commit()
+    except SQLAlchemyError:
         db.session.rollback()
-        return jsonify(error="No matching pending registration for your managed events"), 404
-
-    #Saves changes to the database
-    db.session.commit()
+        return jsonify(error="could not delete car"), 500
 
     return "", 204
 
