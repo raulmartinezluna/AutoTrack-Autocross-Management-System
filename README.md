@@ -10,32 +10,42 @@ Checkpoint 3:
 
 TO RUN APPLICATION
 
-Initially:
+Initially (Assuming at repo head):
 Open up a code space
 
 In one terminal run:
 
 cd server
+
 python -m venv .venv
+
 source .venv/bin/activate
+
 python -m pip install -r requirements.txt
+
 python -m flask --app app run --debug
+
 
 Split the terminal and in the new terminal run:
 
 cd AutoTrack
+
 npm install
+
 npm run dev
 
-Once that initial setup is complete:
+
+Once that initial setup is complete (Assuming at repo head):
 
 In one terminal run:
 
 cd server
+
 python -m flask --app app run --debug
 
 Split the terminal and in the new terminal run:
 
 cd AutoTrack
+
 npm run dev
 
